@@ -1,0 +1,26 @@
+# requirements.txt
+python-dotenv
+google-generativeai
+duckduckgo-search
+rich
+pytest
+ddgs
+lxml~=5.3
+httpx
+PyMuPDF
+arxiv
+selenium
+chromedriver
+undetected-chromedriver
+aiohttp
+crawl4ai[all]
+playwright-stealth
+python-multipart
+openai
+langgraph
+langgraph-checkpoint-sqlite
+FlagEmbedding
+beautifulsoup4
+fastapi
+uvicorn
+chromadb

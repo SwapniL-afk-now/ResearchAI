@@ -1,0 +1,3185 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Assistant</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            color: #ffffff;
+        }
+
+        .main-area {
+            background: linear-gradient(135deg, 
+                #0a0a0a 0%, 
+                #1a1a1a 25%,
+                #2a2a2a 50%,
+                #3a3a3a 75%,
+                rgba(255, 255, 255, 0.05) 100%);
+            position: relative;
+        }
+
+        .main-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at bottom right, 
+                rgba(255, 255, 255, 0.03) 0%,
+                transparent 70%);
+            pointer-events: none;
+        }
+
+        .sidebar {
+            background: #111111;
+            border-right: 1px solid #2a2a2a;
+        }
+
+        .input-container {
+            background: rgba(37, 37, 37, 0.9);
+            border: 1px solid #3a3a3a;
+            backdrop-filter: blur(10px);
+        }
+
+        .input-container:focus-within {
+            border-color: #5a5a5a;
+        }
+
+        .message-bubble {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Thinking animation styles */
+        .thinking-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .thinking-text {
+            color: #a78bfa;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .thinking-dots {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .thinking-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            animation: thinking-pulse 1.4s ease-in-out infinite;
+        }
+
+        .thinking-dot:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .thinking-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .thinking-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes thinking-pulse {
+            0%, 60%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            30% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #3a3a3a;
+            border-radius: 4px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #4a4a4a;
+        }
+
+        .menu-item {
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            color: #888;
+        }
+
+        .menu-item:hover {
+            background: #1f1f1f;
+            color: #fff;
+        }
+
+        .menu-item.active {
+            background: #2a2a2a;
+            color: #fff;
+        }
+
+        .new-chat-btn {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            transition: all 0.2s ease;
+        }
+
+        .new-chat-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.3);
+        }
+
+        .tool-button {
+            background: transparent;
+            border: 1px solid #3a3a3a;
+            color: #888;
+            transition: all 0.2s ease;
+        }
+
+        .tool-button:hover {
+            border-color: #5a5a5a;
+            color: #fff;
+            background: #2a2a2a;
+        }
+
+        .tool-button.active {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .file-item {
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .file-item:hover {
+            background: #1f1f1f;
+            border-color: #3a3a3a;
+        }
+
+        .file-item.selected {
+            background: rgba(124, 58, 237, 0.2);
+            border-color: #7c3aed;
+        }
+
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .success-toast {
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        
+        .intent-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .markdown-content {
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+        
+        .markdown-content h1 { font-size: 2em; margin: 0.67em 0; }
+        .markdown-content h2 { font-size: 1.5em; margin: 0.75em 0; }
+        .markdown-content h3 { font-size: 1.17em; margin: 0.83em 0; }
+        .markdown-content code {
+            background: #2a2a2a;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .markdown-content pre {
+            background: #1a1a1a;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1em 0;
+        }
+        .markdown-content blockquote {
+            border-left: 4px solid #7c3aed;
+            padding-left: 16px;
+            margin: 1em 0;
+            color: #a0a0a0;
+        }
+        
+        /* Added for message content scrolling */
+        .assistant-message-content {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        
+        /* Enhanced animation styles for different intents */
+        .web-search-animation {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.2) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        
+        .deep-research-animation {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(124, 58, 237, 0.2) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+        
+        .document-analysis-animation {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.2) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .multi-step-animation {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .multi-step-animation::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            100% {
+                left: 100%;
+            }
+        }
+        
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .step-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #a78bfa;
+            opacity: 0.5;
+        }
+        
+        .step-dot.active {
+            opacity: 1;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.5); }
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+            border-radius: 2px;
+            animation: progress-animation 3s ease-in-out infinite alternate;
+        }
+        
+        @keyframes progress-animation {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        
+        .spinning-globe {
+            display: inline-block;
+            animation: spin-globe 4s linear infinite;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin-globe {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .pulsing-microscope {
+            display: inline-block;
+            animation: pulse-microscope 2s ease-in-out infinite;
+            margin-right: 8px;
+        }
+        
+        @keyframes pulse-microscope {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        
+        .document-flow {
+            display: flex;
+            gap: 4px;
+            margin-right: 8px;
+        }
+        
+        .document-page {
+            width: 4px;
+            height: 12px;
+            background: #a78bfa;
+            border-radius: 1px;
+            animation: document-flow 1.5s ease-in-out infinite;
+        }
+        
+        .document-page:nth-child(2) { animation-delay: 0.2s; }
+        .document-page:nth-child(3) { animation-delay: 0.4s; }
+        .document-page:nth-child(4) { animation-delay: 0.6s; }
+        
+        @keyframes document-flow {
+            0%, 100% { transform: translateY(0); opacity: 0.5; }
+            50% { transform: translateY(-4px); opacity: 1; }
+        }
+        
+        .search-radar {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #3b82f6;
+            border-radius: 50%;
+            position: relative;
+            margin-right: 8px;
+        }
+        
+        .search-radar::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: radar-pulse 2s linear infinite;
+        }
+        
+        @keyframes radar-pulse {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        .analysis-gears {
+            display: inline-flex;
+            margin-right: 8px;
+        }
+        
+        .gear {
+            font-size: 14px;
+            animation: spin 3s linear infinite;
+        }
+        
+        .gear:nth-child(2) {
+            margin-left: -4px;
+            animation-direction: reverse;
+            animation-duration: 2s;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .upload-progress {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        
+        .upload-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+        const API_BASE = window.location.origin;
+
+        function ResearchAssistant() {
+            const [messages, setMessages] = useState([]);
+            const [inputMessage, setInputMessage] = useState('');
+            const [conversations, setConversations] = useState([]);
+            const [currentConversation, setCurrentConversation] = useState(null);
+            const [documents, setDocuments] = useState([]);
+            const [selectedDocs, setSelectedDocs] = useState([]);
+            const [isThinking, setIsThinking] = useState(false);
+            const [webSearchEnabled, setWebSearchEnabled] = useState(false);
+            const [deepResearchEnabled, setDeepResearchEnabled] = useState(false);
+            const [deepResearchTasks, setDeepResearchTasks] = useState({});
+            const [savedResearches, setSavedResearches] = useState([]);
+            const [showNewChatModal, setShowNewChatModal] = useState(false);
+            const [newChatName, setNewChatName] = useState('');
+            const [activeMenu, setActiveMenu] = useState('ask');
+            const [uploadProgress, setUploadProgress] = useState(null);
+            const [toast, setToast] = useState(null);
+            const [thinkingSteps, setThinkingSteps] = useState([]);
+            const [currentStep, setCurrentStep] = useState(0);
+            const [currentIntent, setCurrentIntent] = useState(null);
+            const [currentQuery, setCurrentQuery] = useState('');
+            const fileInputRef = useRef(null);
+            const messagesEndRef = useRef(null);
+            const inputRef = useRef(null);
+            const mountedRef = useRef(true);
+            const stepIntervalRef = useRef(null);
+            const pollIntervalRef = useRef(null);
+
+            // Track component mount state and cleanup
+            useEffect(() => {
+                return () => {
+                    mountedRef.current = false;
+                    if (stepIntervalRef.current) {
+                        clearInterval(stepIntervalRef.current);
+                    }
+                    if (pollIntervalRef.current) {
+                        clearInterval(pollIntervalRef.current);
+                    }
+                };
+            }, []);
+
+            // Show toast notification
+            const showToast = useCallback((message, type = 'info') => {
+                if (!mountedRef.current) return;
+                setToast({ message, type });
+                setTimeout(() => {
+                    if (mountedRef.current) setToast(null);
+                }, 3000);
+            }, []);
+
+            // Get animation icon for intent
+            const getAnimationForIntent = useCallback((intent) => {
+                switch(intent) {
+                    case 'google_search':
+                        return <span className="spinning-globe">🌍</span>;
+                    case 'deep_research':
+                        return <span className="pulsing-microscope">🔬</span>;
+                    case 'summarize':
+                    case 'compare':
+                    case 'understand':
+                        return (
+                            <span className="document-flow">
+                                <span className="document-page"></span>
+                                <span className="document-page"></span>
+                                <span className="document-page"></span>
+                                <span className="document-page"></span>
+                            </span>
+                        );
+                    case 'innovate':
+                    case 'debate':
+                        return (
+                            <span className="analysis-gears">
+                                <span className="gear">⚙️</span>
+                                <span className="gear">⚙️</span>
+                            </span>
+                        );
+                    default:
+                        return <span className="search-radar"></span>;
+                }
+            }, []);
+            
+            // Render markdown content with basic sanitization
+            const renderMarkdown = useCallback((text) => {
+                if (!text) return '';
+                try {
+                    // Configure marked with basic security options
+                    const renderer = new marked.Renderer();
+                    marked.setOptions({
+                        renderer: renderer,
+                        breaks: true,
+                        sanitize: false, // Note: In production, use a proper sanitizer like DOMPurify
+                        smartypants: false
+                    });
+                    return marked.parse(text);
+                } catch (error) {
+                    console.error('Markdown parsing error:', error);
+                    return text;
+                }
+            }, []);
+
+            // Initialize
+            useEffect(() => {
+                loadDocuments();
+                loadConversations();
+                loadSavedResearches();
+            }, []);
+
+            // Auto-scroll
+            useEffect(() => {
+                if (messagesEndRef.current) {
+                    messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+                }
+            }, [messages, isThinking]);
+
+            // Poll deep research status with proper cleanup
+            useEffect(() => {
+                if (Object.keys(deepResearchTasks).length === 0) {
+                    if (pollIntervalRef.current) {
+                        clearInterval(pollIntervalRef.current);
+                        pollIntervalRef.current = null;
+                    }
+                    return;
+                }
+
+                pollIntervalRef.current = setInterval(async () => {
+                    if (!mountedRef.current) return;
+                    
+                    for (const taskId of Object.keys(deepResearchTasks)) {
+                        if (deepResearchTasks[taskId].status === 'running') {
+                            try {
+                                const response = await fetch(`${API_BASE}/deep-research/${taskId}`);
+                                if (response.ok) {
+                                    const data = await response.json();
+                                    if (mountedRef.current) {
+                                        setDeepResearchTasks(prev => ({
+                                            ...prev,
+                                            [taskId]: data
+                                        }));
+                                        
+                                        if (data.status === 'completed' && data.result) {
+                                            setMessages(prev => prev.map(msg => 
+                                                msg.taskId === taskId 
+                                                    ? { ...msg, content: data.result, isComplete: true }
+                                                    : msg
+                                            ));
+                                            saveResearch(data.result, currentQuery || 'Deep Research');
+                                            showToast('Deep research completed!', 'success');
+                                        } else if (data.status === 'failed') {
+                                            setMessages(prev => prev.map(msg => 
+                                                msg.taskId === taskId 
+                                                    ? { ...msg, content: 'Deep research failed. Please try again.', isError: true }
+                                                    : msg
+                                            ));
+                                            showToast('Deep research failed', 'error');
+                                        }
+                                    }
+                                }
+                            } catch (error) {
+                                console.error('Error checking research status:', error);
+                            }
+                        }
+                    }
+                }, 5000);
+
+                return () => {
+                    if (pollIntervalRef.current) {
+                        clearInterval(pollIntervalRef.current);
+                        pollIntervalRef.current = null;
+                    }
+                };
+            }, [deepResearchTasks, showToast, currentQuery]);
+
+            const loadDocuments = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/list-documents/`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (mountedRef.current) {
+                            setDocuments(data.documents || []);
+                        }
+                    } else {
+                        throw new Error('Failed to load documents');
+                    }
+                } catch (error) {
+                    console.error('Error loading documents:', error);
+                    showToast('Failed to load documents', 'error');
+                }
+            };
+
+            const loadConversations = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/conversations/`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (mountedRef.current) {
+                            setConversations(data.conversations || []);
+                        }
+                    } else {
+                        throw new Error('Failed to load conversations');
+                    }
+                } catch (error) {
+                    console.error('Error loading conversations:', error);
+                    showToast('Failed to load conversations', 'error');
+                }
+            };
+
+            const loadSavedResearches = () => {
+                try {
+                    const saved = localStorage.getItem('savedResearches');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (mountedRef.current && Array.isArray(parsed)) {
+                            setSavedResearches(parsed);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error parsing saved researches:', error);
+                    localStorage.removeItem('savedResearches'); // Clean up corrupted data
+                }
+            };
+
+            const saveResearch = (content, query) => {
+                if (!content || !query) return;
+                
+                try {
+                    const newResearch = {
+                        id: Date.now(),
+                        query: query.substring(0, 200), // Limit query length
+                        content,
+                        timestamp: new Date().toISOString()
+                    };
+                    
+                    const updated = [...savedResearches.slice(-49), newResearch]; // Keep only last 50
+                    if (mountedRef.current) {
+                        setSavedResearches(updated);
+                    }
+                    localStorage.setItem('savedResearches', JSON.stringify(updated));
+                } catch (error) {
+                    console.error('Error saving research:', error);
+                    showToast('Failed to save research', 'warning');
+                }
+            };
+
+            const createConversation = async () => {
+                const trimmedName = newChatName.trim();
+                if (!trimmedName) {
+                    showToast('Please enter a name for the new chat', 'warning');
+                    return;
+                }
+
+                if (trimmedName.length > 100) {
+                    showToast('Chat name is too long (max 100 characters)', 'warning');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/conversations/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: trimmedName })
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        await loadConversations();
+                        if (mountedRef.current) {
+                            setCurrentConversation(data.conversation_id);
+                            setMessages([]);
+                            setShowNewChatModal(false);
+                            setNewChatName('');
+                            setSelectedDocs([]);
+                        }
+                        showToast('New chat created!', 'success');
+                    } else {
+                        const error = await response.json();
+                        throw new Error(error.detail || 'Failed to create conversation');
+                    }
+                } catch (error) {
+                    console.error('Error creating conversation:', error);
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const loadConversationHistory = async (conversationId) => {
+                if (!conversationId) return;
+                
+                try {
+                    const response = await fetch(`${API_BASE}/conversations/${conversationId}/history`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        const formattedMessages = (data.history || []).map(msg => ({
+                            type: msg.role === 'user' ? 'user' : 'assistant',
+                            content: msg.content || '',
+                            timestamp: new Date().toISOString()
+                        }));
+                        if (mountedRef.current) {
+                            setMessages(formattedMessages);
+                        }
+                    } else {
+                        throw new Error('Failed to load conversation history');
+                    }
+                } catch (error) {
+                    console.error('Error loading conversation history:', error);
+                    showToast('Failed to load conversation history', 'error');
+                }
+            };
+
+            const handleFileUpload = async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+
+                // Validate file
+                if (!file.name.toLowerCase().endsWith('.pdf')) {
+                    showToast('Please select a PDF file', 'error');
+                    event.target.value = '';
+                    return;
+                }
+
+                if (file.size > 10 * 1024 * 1024) { // 10MB limit
+                    showToast('File too large. Maximum size is 10MB', 'error');
+                    event.target.value = '';
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                if (mountedRef.current) {
+                    setUploadProgress(0);
+                }
+
+                try {
+                    const xhr = new XMLHttpRequest();
+                    
+                    // Track upload progress
+                    xhr.upload.onprogress = (e) => {
+                        if (e.lengthComputable && mountedRef.current) {
+                            const percentComplete = (e.loaded / e.total) * 100;
+                            setUploadProgress(Math.round(percentComplete));
+                        }
+                    };
+
+                    const uploadPromise = new Promise((resolve, reject) => {
+                        xhr.onload = () => {
+                            if (xhr.status >= 200 && xhr.status < 300) {
+                                resolve(JSON.parse(xhr.responseText));
+                            } else {
+                                reject(new Error(JSON.parse(xhr.responseText).detail || 'Upload failed'));
+                            }
+                        };
+                        xhr.onerror = () => reject(new Error('Upload failed'));
+                        xhr.open('POST', `${API_BASE}/ingest-pdf/`);
+                        xhr.send(formData);
+                    });
+
+                    const data = await uploadPromise;
+                    
+                    if (data.status === 'duplicate') {
+                        showToast('Document already exists in knowledge base', 'warning');
+                    } else {
+                        await loadDocuments();
+                        showToast(`Successfully uploaded "${file.name}" (${data.chunks_created || 0} chunks)`, 'success');
+                    }
+                } catch (error) {
+                    console.error('Error uploading file:', error);
+                    showToast(error.message || 'Failed to upload file. Please ensure it is a valid PDF.', 'error');
+                } finally {
+                    if (mountedRef.current) {
+                        setUploadProgress(null);
+                    }
+                    event.target.value = '';
+                }
+            };
+
+            const getThinkingStepsForIntent = (intent, hasDocuments) => {
+                if (!intent) {
+                    return [
+                        "🤔 Analyzing your query",
+                        "🧠 Processing request", 
+                        "⚡ Preparing response"
+                    ];
+                }
+                
+                switch(intent) {
+                    case 'google_search':
+                        return [
+                            "🔍 Analyzing web search query",
+                            "🎯 Identifying key search terms",
+                            "🌍 Connecting to search engines",
+                            "📡 Scanning web results",
+                            "🛡️ Filtering reliable sources",
+                            "🧩 Cross-referencing information",
+                            "📝 Synthesizing findings",
+                            "✅ Finalizing response"
+                        ];
+                    case 'deep_research':
+                        return [
+                            "🔬 Initializing deep research",
+                            "📚 Accessing research databases",
+                            "🌐 Scanning information sources",
+                            "📖 Analyzing scholarly content",
+                            "🔍 Mining research papers",
+                            "📊 Processing data patterns",
+                            "🏛️ Consulting authoritative sources",
+                            "⚗️ Examining evidence quality",
+                            "🧠 Synthesizing insights",
+                            "📋 Structuring analysis",
+                            "🎯 Finalizing conclusions"
+                        ];
+                    case 'summarize':
+                        return [
+                            "📄 Scanning document structure",
+                            "🎯 Identifying key sections",
+                            "✨ Extracting core concepts",
+                            "📝 Creating summary",
+                            "✅ Finalizing response"
+                        ];
+                    case 'innovate':
+                        return [
+                            "💡 Exploring creative possibilities",
+                            "🚀 Generating innovative ideas",
+                            "🎨 Developing concepts",
+                            "⚡ Refining solutions",
+                            "🌟 Finalizing recommendations"
+                        ];
+                    case 'debate':
+                        return [
+                            "⚖️ Analyzing perspectives",
+                            "🎭 Evaluating viewpoints",
+                            "📊 Weighing arguments",
+                            "🔥 Building positions",
+                            "🎯 Crafting balanced analysis"
+                        ];
+                    case 'compare':
+                        return [
+                            "📊 Setting comparison framework",
+                            "🔍 Extracting comparable data",
+                            "⚖️ Analyzing differences",
+                            "📈 Evaluating strengths",
+                            "📋 Finalizing insights"
+                        ];
+                    case 'understand':
+                        return [
+                            "🧠 Breaking down concepts",
+                            "🔗 Mapping relationships",
+                            "🎓 Identifying principles",
+                            "💭 Simplifying explanations",
+                            "✅ Ensuring clarity"
+                        ];
+                    default:
+                        if (hasDocuments) {
+                            return [
+                                "🔒 Analyzing documents",
+                                "🔍 Searching content",
+                                "📝 Extracting passages",
+                                "🧩 Synthesizing insights",
+                                "💡 Formulating response"
+                            ];
+                        } else {
+                            return [
+                                "🤔 Processing question",
+                                "💭 Analyzing context",
+                                "📝 Formulating response"
+                            ];
+                        }
+                }
+            };
+
+            const getAnimationClassForIntent = (intent) => {
+                switch(intent) {
+                    case 'google_search':
+                        return "web-search-animation";
+                    case 'deep_research':
+                        return "deep-research-animation";
+                    case 'summarize':
+                    case 'compare':
+                    case 'understand':
+                        return "document-analysis-animation";
+                    case 'innovate':
+                    case 'debate':
+                        return "creative-analysis-animation";
+                    default:
+                        return "";
+                }
+            };
+
+            const sendMessage = async () => {
+                const trimmedMessage = inputMessage.trim();
+                if (!trimmedMessage) {
+                    showToast('Please enter a message', 'warning');
+                    return;
+                }
+
+                if (!currentConversation) {
+                    setShowNewChatModal(true);
+                    return;
+                }
+
+                if (trimmedMessage.length > 5000) {
+                    showToast('Message is too long (max 5000 characters)', 'warning');
+                    return;
+                }
+
+                const userMessage = {
+                    type: 'user',
+                    content: trimmedMessage,
+                    timestamp: new Date().toISOString()
+                };
+                
+                if (mountedRef.current) {
+                    setMessages(prev => [...prev, userMessage]);
+                    setCurrentQuery(trimmedMessage);
+                }
+                
+                if (mountedRef.current) {
+                    setInputMessage('');
+                    setIsThinking(true);
+                    setCurrentStep(0);
+                }
+
+                // Start thinking animation with steps
+                const steps = getThinkingStepsForIntent(null, selectedDocs.length > 0);
+                setThinkingSteps(steps);
+                setCurrentIntent(null);
+
+                // Clear any existing interval
+                if (stepIntervalRef.current) {
+                    clearInterval(stepIntervalRef.current);
+                }
+
+                // Start step progression with proper bounds checking - FIX: Stop cycling
+                stepIntervalRef.current = setInterval(() => {
+                    if (!mountedRef.current) return;
+                    setCurrentStep(prev => {
+                        const nextStep = prev + 1;
+                        return nextStep >= steps.length ? steps.length - 1 : nextStep; // Changed: Stop at last step
+                    });
+                }, 2000);
+
+                try {
+                    const requestBody = {
+                        query: trimmedMessage,
+                        conversation_id: currentConversation,
+                        web_search: webSearchEnabled,
+                        deep_research: deepResearchEnabled,
+                        pdf_hash: selectedDocs.length === 1 ? selectedDocs[0] : 
+                                 selectedDocs.length > 1 ? selectedDocs : null
+                    };
+
+                    const response = await fetch(`${API_BASE}/chat/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestBody)
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        
+                        // Update with the actual intent from the response
+                        if (data.intent && mountedRef.current) {
+                            setCurrentIntent(data.intent);
+                            const intentSteps = getThinkingStepsForIntent(data.intent, selectedDocs.length > 0);
+                            setThinkingSteps(intentSteps);
+                        }
+                        
+                        if (data.task_id) {
+                            // Deep research initiated
+                            if (mountedRef.current) {
+                                setDeepResearchTasks(prev => ({
+                                    ...prev,
+                                    [data.task_id]: {
+                                        task_id: data.task_id,
+                                        status: 'running',
+                                        progress: 0.1
+                                    }
+                                }));
+                                setMessages(prev => [...prev, {
+                                    type: 'assistant',
+                                    content: data.response || 'Starting deep research...',
+                                    intent: data.intent,
+                                    taskId: data.task_id,
+                                    timestamp: new Date().toISOString()
+                                }]);
+                            }
+                        } else {
+                            // Normal response
+                            if (mountedRef.current) {
+                                setMessages(prev => [...prev, {
+                                    type: 'assistant',
+                                    content: data.response || 'No response received',
+                                    intent: data.intent,
+                                    timestamp: new Date().toISOString()
+                                }]);
+                            }
+                        }
+                    } else {
+                        const error = await response.json();
+                        throw new Error(error.detail || 'Failed to send message');
+                    }
+                } catch (error) {
+                    console.error('Error sending message:', error);
+                    showToast(error.message || 'Failed to send message', 'error');
+                    if (mountedRef.current) {
+                        setMessages(prev => [...prev, {
+                            type: 'assistant',
+                            content: `Error: ${error.message || 'Failed to process request'}`,
+                            isError: true,
+                            timestamp: new Date().toISOString()
+                        }]);
+                    }
+                } finally {
+                    if (stepIntervalRef.current) {
+                        clearInterval(stepIntervalRef.current);
+                        stepIntervalRef.current = null;
+                    }
+                    if (mountedRef.current) {
+                        setIsThinking(false);
+                        setThinkingSteps([]);
+                        setCurrentStep(0);
+                        setCurrentIntent(null);
+                    }
+                }
+            };
+
+            const toggleDocSelection = (docHash) => {
+                if (!mountedRef.current || !docHash) return;
+                setSelectedDocs(prev => 
+                    prev.includes(docHash)
+                        ? prev.filter(h => h !== docHash)
+                        : [...prev, docHash]
+                );
+            };
+
+            const renderThinkingAnimation = () => {
+                if (!isThinking || thinkingSteps.length === 0) return null;
+                
+                const animationClass = getAnimationClassForIntent(currentIntent);
+                const currentStepText = thinkingSteps[currentStep] || thinkingSteps[0] || "Thinking";
+                
+                return (
+                    <div className={`thinking-container multi-step-animation ${animationClass}`}>
+                        <div className="step-indicator">
+                            {thinkingSteps.map((_, index) => (
+                                <div 
+                                    key={index} 
+                                    className={`step-dot ${index === currentStep ? 'active' : ''}`}
+                                ></div>
+                            ))}
+                        </div>
+                        <div className="thinking-text">
+                            {getAnimationForIntent(currentIntent)}
+                            {currentStepText}
+                        </div>
+                        <div className="progress-bar">
+                            <div className="progress-fill"></div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const renderFileSection = () => (
+                <div className="px-4 pb-4">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-gray-400 text-sm">PDF Documents</span>
+                        <button
+                            onClick={() => fileInputRef.current?.click()}
+                            className="text-purple-400 hover:text-purple-300 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={uploadProgress !== null}
+                        >
+                            {uploadProgress !== null ? (
+                                <span>Uploading...</span>
+                            ) : (
+                                <><i className="fas fa-plus"></i> Add</>
+                            )}
+                        </button>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept=".pdf"
+                            onChange={handleFileUpload}
+                            className="hidden"
+                        />
+                    </div>
+                    {uploadProgress !== null && (
+                        <div className="upload-progress mb-3">
+                            <div 
+                                className="upload-progress-fill"
+                                style={{ width: `${uploadProgress}%` }}
+                            ></div>
+                        </div>
+                    )}
+                    <div className="space-y-2 max-h-64 overflow-y-auto scrollbar-thin">
+                        {documents.length === 0 ? (
+                            <div className="text-gray-600 text-sm text-center py-4">
+                                No documents uploaded
+                            </div>
+                        ) : (
+                            documents.map(doc => (
+                                <div
+                                    key={doc.pdf_hash}
+                                    onClick={() => toggleDocSelection(doc.pdf_hash)}
+                                    className={`file-item p-3 rounded-lg cursor-pointer ${
+                                        selectedDocs.includes(doc.pdf_hash) ? 'selected' : ''
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <i className={`fas fa-file-pdf ${
+                                            selectedDocs.includes(doc.pdf_hash) ? 'text-purple-400' : 'text-gray-500'
+                                        }`}></i>
+                                        <span className="text-sm text-gray-300 truncate flex-1">
+                                            {doc.paper_title || 'Untitled Document'}
+                                        </span>
+                                        {selectedDocs.includes(doc.pdf_hash) && (
+                                            <i className="fas fa-check-circle text-purple-400 text-sm"></i>
+                                        )}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                    {selectedDocs.length > 0 && (
+                        <div className="mt-3 p-2 bg-purple-900/20 rounded-lg">
+                            <span className="text-xs text-purple-300">
+                                {selectedDocs.length} document{selectedDocs.length > 1 ? 's' : ''} selected
+                            </span>
+                        </div>
+                    )}
+                </div>
+            );
+
+            const renderSavedResearch = () => (
+                <div className="px-4 pb-4">
+                    <div className="text-gray-400 text-sm mb-3">Saved Research</div>
+                    <div className="space-y-2 max-h-64 overflow-y-auto scrollbar-thin">
+                        {savedResearches.length === 0 ? (
+                            <div className="text-gray-600 text-sm text-center py-4">
+                                No saved research yet
+                            </div>
+                        ) : (
+                            savedResearches.map(research => (
+                                <div
+                                    key={research.id}
+                                    className="p-3 rounded-lg bg-gray-900 hover:bg-gray-800 cursor-pointer transition-colors"
+                                    onClick={() => {
+                                        if (mountedRef.current) {
+                                            setMessages([{
+                                                type: 'system',
+                                                content: `Loaded saved research: "${research.query}"`,
+                                                timestamp: new Date().toISOString()
+                                            }, {
+                                                type: 'assistant',
+                                                content: research.content,
+                                                timestamp: research.timestamp
+                                            }]);
+                                            setActiveMenu('ask');
+                                        }
+                                    }}
+                                >
+                                    <div className="text-sm text-gray-300 truncate">
+                                        {research.query || 'Untitled Research'}
+                                    </div>
+                                    <div className="text-xs text-gray-500 mt-1">
+                                        {new Date(research.timestamp).toLocaleDateString()}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="flex h-screen bg-black">
+                    {/* Toast Notification */}
+                    {toast && (
+                        <div className={`fixed top-4 right-4 z-50 success-toast px-4 py-3 rounded-lg shadow-lg ${
+                            toast.type === 'success' ? 'bg-green-600' :
+                            toast.type === 'error' ? 'bg-red-600' :
+                            toast.type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600'
+                        }`}>
+                            <span className="text-white text-sm">{toast.message}</span>
+                        </div>
+                    )}
+
+                    {/* Sidebar */}
+                    <div className="sidebar w-64 flex flex-col">
+                        {/* Logo */}
+                        <div className="p-4 flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center">
+                                <i className="fas fa-robot text-white text-sm"></i>
+                            </div>
+                            <span className="text-white font-semibold">Research Assistant</span>
+                        </div>
+
+                        {/* Search */}
+                        <div className="px-4 mb-4">
+                            <div className="relative">
+                                <i className="fas fa-search absolute left-3 top-3 text-gray-500 text-sm"></i>
+                                <input 
+                                    type="text" 
+                                    placeholder="Search"
+                                    className="w-full bg-transparent border border-gray-800 rounded-lg pl-10 pr-4 py-2 text-sm text-gray-300 placeholder-gray-600 focus:outline-none focus:border-gray-600"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Menu Items */}
+                        <div className="flex-1 px-4">
+                            <button 
+                                onClick={() => setActiveMenu('ask')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'ask' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-comment text-sm w-5"></i>
+                                <span className="text-sm">Ask</span>
+                            </button>
+                            
+                            <button 
+                                onClick={() => setActiveMenu('files')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'files' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-folder text-sm w-5"></i>
+                                <span className="text-sm">Files</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveMenu('history')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'history' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-history text-sm w-5"></i>
+                                <span className="text-sm">History</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveMenu('research')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'research' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-microscope text-sm w-5"></i>
+                                <span className="text-sm">Deep Research</span>
+                            </button>
+
+                            {/* New Chat Button */}
+                            <button 
+                                onClick={() => setShowNewChatModal(true)}
+                                className="new-chat-btn w-full flex items-center justify-center gap-2 px-3 py-2 mt-4 rounded-lg text-white font-medium text-sm"
+                            >
+                                <i className="fas fa-plus"></i>
+                                New Chat
+                            </button>
+                        </div>
+
+                        {/* Dynamic Content Based on Active Menu */}
+                        {activeMenu === 'files' && renderFileSection()}
+                        {activeMenu === 'research' && renderSavedResearch()}
+                        {activeMenu === 'history' && (
+                            <div className="px-4 pb-4">
+                                <div className="text-gray-400 text-sm mb-3">Conversation History</div>
+                                <div className="space-y-1 max-h-48 overflow-y-auto scrollbar-hidden">
+                                    {conversations.map(conv => (
+                                        <button
+                                            key={conv.conversation_id}
+                                            onClick={() => {
+                                                setCurrentConversation(conv.conversation_id);
+                                                loadConversationHistory(conv.conversation_id);
+                                                setActiveMenu('ask');
+                                            }}
+                                            className={`w-full text-left px-3 py-2 rounded-lg text-sm truncate transition-colors ${
+                                                currentConversation === conv.conversation_id
+                                                    ? 'bg-gray-800 text-white'
+                                                    : 'text-gray-400 hover:bg-gray-900 hover:text-white'
+                                            }`}
+                                        >
+                                            {conv.name || 'Untitled Conversation'}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Main Chat Area */}
+                    <div className="flex-1 main-area flex flex-col">
+                        {/* Messages Area */}
+                        <div className="flex-1 overflow-y-auto scrollbar-thin relative z-10">
+                            <div className="max-w-4xl mx-auto px-8 py-8">
+                                {messages.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center h-full min-h-[500px]">
+                                        <div className="text-6xl font-bold mb-8 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent">
+                                            Research Assistant
+                                        </div>
+                                        <div className="text-gray-400 text-lg mb-6">
+                                            What do you want to know?
+                                        </div>
+                                        {!currentConversation && (
+                                            <button
+                                                onClick={() => setShowNewChatModal(true)}
+                                                className="px-6 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg text-white font-medium transition-colors"
+                                            >
+                                                Start New Chat
+                                            </button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-6">
+                                        {messages.map((msg, idx) => (
+                                            <div key={idx} className="message-bubble">
+                                                {msg.type === 'system' ? (
+                                                    <div className="text-center">
+                                                        <span className="inline-block bg-gray-800/50 text-gray-300 px-4 py-2 rounded-lg text-sm backdrop-blur">
+                                                            {msg.content}
+                                                        </span>
+                                                    </div>
+                                                ) : msg.type === 'user' ? (
+                                                    <div className="flex justify-end">
+                                                        <div className="max-w-2xl bg-gradient-to-r from-purple-600 to-purple-500 text-white px-4 py-3 rounded-2xl rounded-br-sm">
+                                                            <p className="whitespace-pre-wrap">{msg.content}</p>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex gap-3">
+                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center flex-shrink-0">
+                                                            <i className="fas fa-robot text-white text-sm"></i>
+                                                        </div>
+                                                        <div className="flex-1 max-w-2xl">
+                                                            {msg.intent && (
+                                                                <div className="intent-badge">
+                                                                    Intent: {msg.intent}
+                                                                </div>
+                                                            )}
+                                                            {msg.taskId && !msg.isComplete && (
+                                                                <div className="mb-3 p-3 bg-purple-900/30 rounded-lg border border-purple-800">
+                                                                    <div className="flex items-center gap-3">
+                                                                        <div className="animate-spin h-4 w-4 border-2 border-purple-500 border-t-transparent rounded-full"></div>
+                                                                        <span className="text-purple-300 text-sm">Research in progress...</span>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                            <div className="assistant-message-content">
+                                                                <div 
+                                                                    className={`markdown-content ${msg.isError ? 'text-red-400' : ''}`}
+                                                                    dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                        {renderThinkingAnimation()}
+                                        <div ref={messagesEndRef} />
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Input Area */}
+                        <div className="px-8 pb-8 relative z-10">
+                            <div className="max-w-4xl mx-auto">
+                                {selectedDocs.length > 0 && (
+                                    <div className="mb-2 flex items-center gap-2 flex-wrap">
+                                        <span className="text-xs text-gray-400">Using documents:</span>
+                                        {selectedDocs.map(docHash => {
+                                            const doc = documents.find(d => d.pdf_hash === docHash);
+                                            return doc ? (
+                                                <span key={docHash} className="text-xs bg-purple-900/30 text-purple-300 px-2 py-1 rounded">
+                                                    {(doc.paper_title || 'Untitled').substring(0, 30)}...
+                                                </span>
+                                            ) : null;
+                                        })}
+                                    </div>
+                                )}
+                                <div className="input-container rounded-2xl p-1 flex items-center gap-2">
+                                    <input
+                                        ref={inputRef}
+                                        type="text"
+                                        value={inputMessage}
+                                        onChange={(e) => setInputMessage(e.target.value)}
+                                        onKeyPress={(e) => e.key === 'Enter' && !isThinking && sendMessage()}
+                                        placeholder="What do you want to know?"
+                                        className="flex-1 bg-transparent px-4 py-3 text-white placeholder-gray-500 focus:outline-none"
+                                        disabled={isThinking}
+                                        maxLength={5000}
+                                    />
+                                    
+                                    {/* Tool Buttons */}
+                                    <button
+                                        onClick={() => setWebSearchEnabled(!webSearchEnabled)}
+                                        className={`tool-button px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                            webSearchEnabled ? 'active' : ''
+                                        }`}
+                                        title="Enable web search for real-time information"
+                                        disabled={isThinking}
+                                    >
+                                        <i className="fas fa-globe mr-1.5"></i>
+                                        Web
+                                    </button>
+
+                                    <button
+                                        onClick={() => setDeepResearchEnabled(!deepResearchEnabled)}
+                                        className={`tool-button px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                            deepResearchEnabled ? 'active' : ''
+                                        }`}
+                                        title="Enable deep research for comprehensive analysis"
+                                        disabled={isThinking}
+                                    >
+                                        <i className="fas fa-microscope mr-1.5"></i>
+                                        Deep
+                                    </button>
+
+                                    <button
+                                        onClick={sendMessage}
+                                        disabled={isThinking || !inputMessage.trim()}
+                                        className="px-4 py-2 text-gray-400 hover:text-white disabled:opacity-50 transition-colors"
+                                        title={isThinking ? "Processing..." : "Send message"}
+                                    >
+                                        <i className="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* New Chat Modal */}
+                    {showNewChatModal && (
+                        <div className="fixed inset-0 modal-backdrop flex items-center justify-center z-50">
+                            <div className="modal-content rounded-2xl p-6 w-96">
+                                <h3 className="text-xl font-semibold text-white mb-4">New Chat</h3>
+                                <input
+                                    type="text"
+                                    value={newChatName}
+                                    onChange={(e) => setNewChatName(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && createConversation()}
+                                    placeholder="Enter chat name..."
+                                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 mb-4"
+                                    autoFocus
+                                    maxLength={100}
+                                />
+                                <div className="flex gap-3 justify-end">
+                                    <button
+                                        onClick={() => {
+                                            setShowNewChatModal(false);
+                                            setNewChatName('');
+                                        }}
+                                        className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={createConversation}
+                                        disabled={!newChatName.trim()}
+                                        className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        Create
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<ResearchAssistant />, document.getElementById('root'));
+    </script>
+</body>
+</html> -->
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Assistant</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            color: #ffffff;
+        }
+
+        .main-area {
+            background: linear-gradient(135deg, 
+                #0a0a0a 0%, 
+                #1a1a1a 25%,
+                #2a2a2a 50%,
+                #3a3a3a 75%,
+                rgba(255, 255, 255, 0.05) 100%);
+            position: relative;
+        }
+
+        .main-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at bottom right, 
+                rgba(255, 255, 255, 0.03) 0%,
+                transparent 70%);
+            pointer-events: none;
+        }
+
+        .sidebar {
+            background: #111111;
+            border-right: 1px solid #2a2a2a;
+        }
+
+        .input-container {
+            background: rgba(37, 37, 37, 0.9);
+            border: 1px solid #3a3a3a;
+            backdrop-filter: blur(10px);
+        }
+
+        .input-container:focus-within {
+            border-color: #5a5a5a;
+        }
+
+        .message-bubble {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .thinking-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .thinking-text {
+            color: #a78bfa;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .thinking-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            animation: thinking-pulse 1.4s ease-in-out infinite;
+        }
+
+        .thinking-dot:nth-child(1) { animation-delay: 0s; }
+        .thinking-dot:nth-child(2) { animation-delay: 0.2s; }
+        .thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes thinking-pulse {
+            0%, 60%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            30% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #3a3a3a;
+            border-radius: 4px;
+        }
+        
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #4a4a4a;
+        }
+
+        .menu-item {
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            color: #888;
+        }
+
+        .menu-item:hover {
+            background: #1f1f1f;
+            color: #fff;
+        }
+
+        .menu-item.active {
+            background: #2a2a2a;
+            color: #fff;
+        }
+
+        .new-chat-btn {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            transition: all 0.2s ease;
+        }
+
+        .new-chat-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.3);
+        }
+
+        .tool-button {
+            background: transparent;
+            border: 1px solid #3a3a3a;
+            color: #888;
+            transition: all 0.2s ease;
+        }
+
+        .tool-button:hover {
+            border-color: #5a5a5a;
+            color: #fff;
+            background: #2a2a2a;
+        }
+
+        .tool-button.active {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .file-item, .conversation-item {
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+            position: relative;
+        }
+
+        .file-item:hover, .conversation-item:hover {
+            background: #1f1f1f;
+            border-color: #3a3a3a;
+        }
+
+        .file-item.selected {
+            background: rgba(124, 58, 237, 0.2);
+            border-color: #7c3aed;
+        }
+
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .success-toast {
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        
+        .intent-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .markdown-content {
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+        
+        .markdown-content h1 { font-size: 2em; margin: 0.67em 0; }
+        .markdown-content h2 { font-size: 1.5em; margin: 0.75em 0; }
+        .markdown-content h3 { font-size: 1.17em; margin: 0.83em 0; }
+        .markdown-content code {
+            background: #2a2a2a;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .markdown-content pre {
+            background: #1a1a1a;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1em 0;
+        }
+        .markdown-content blockquote {
+            border-left: 4px solid #7c3aed;
+            padding-left: 16px;
+            margin: 1em 0;
+            color: #a0a0a0;
+        }
+        
+        .assistant-message-content {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .delete-btn {
+            opacity: 0;
+            transition: opacity 0.2s;
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(239, 68, 68, 0.8);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 6px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+        .file-item:hover .delete-btn,
+        .conversation-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:hover {
+            background: rgba(239, 68, 68, 1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .health-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .health-indicator.healthy {
+            background: #10b981;
+        }
+
+        .health-indicator.unhealthy {
+            background: #ef4444;
+        }
+
+        .upload-progress {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .upload-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            padding: 8px;
+            z-index: 1000;
+            min-width: 150px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .dropdown-item {
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .dropdown-item:hover {
+            background: #2a2a2a;
+        }
+
+        .dropdown-item.danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+        const API_BASE = window.location.origin;
+
+        function ResearchAssistant() {
+            const [messages, setMessages] = useState([]);
+            const [inputMessage, setInputMessage] = useState('');
+            const [conversations, setConversations] = useState([]);
+            const [currentConversation, setCurrentConversation] = useState(null);
+            const [documents, setDocuments] = useState([]);
+            const [selectedDocs, setSelectedDocs] = useState([]);
+            const [isThinking, setIsThinking] = useState(false);
+            const [webSearchEnabled, setWebSearchEnabled] = useState(false);
+            const [deepResearchEnabled, setDeepResearchEnabled] = useState(false);
+            const [deepResearchTasks, setDeepResearchTasks] = useState({});
+            const [savedResearches, setSavedResearches] = useState([]);
+            const [showNewChatModal, setShowNewChatModal] = useState(false);
+            const [newChatName, setNewChatName] = useState('');
+            const [activeMenu, setActiveMenu] = useState('ask');
+            const [uploadProgress, setUploadProgress] = useState(null);
+            const [toast, setToast] = useState(null);
+            const [thinkingSteps, setThinkingSteps] = useState([]);
+            const [currentStep, setCurrentStep] = useState(0);
+            const [currentIntent, setCurrentIntent] = useState(null);
+            const [currentQuery, setCurrentQuery] = useState('');
+            const [systemHealth, setSystemHealth] = useState(null);
+            const [databaseStats, setDatabaseStats] = useState(null);
+            const [showSettingsDropdown, setShowSettingsDropdown] = useState(false);
+            const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
+            
+            const fileInputRef = useRef(null);
+            const messagesEndRef = useRef(null);
+            const inputRef = useRef(null);
+            const mountedRef = useRef(true);
+            const stepIntervalRef = useRef(null);
+            const pollIntervalRef = useRef(null);
+            const settingsRef = useRef(null);
+
+            // Track component mount state and cleanup
+            useEffect(() => {
+                return () => {
+                    mountedRef.current = false;
+                    if (stepIntervalRef.current) {
+                        clearInterval(stepIntervalRef.current);
+                    }
+                    if (pollIntervalRef.current) {
+                        clearInterval(pollIntervalRef.current);
+                    }
+                };
+            }, []);
+
+            // Close settings dropdown when clicking outside
+            useEffect(() => {
+                const handleClickOutside = (event) => {
+                    if (settingsRef.current && !settingsRef.current.contains(event.target)) {
+                        setShowSettingsDropdown(false);
+                    }
+                };
+
+                document.addEventListener('mousedown', handleClickOutside);
+                return () => {
+                    document.removeEventListener('mousedown', handleClickOutside);
+                };
+            }, []);
+
+            // Show toast notification
+            const showToast = useCallback((message, type = 'info') => {
+                if (!mountedRef.current) return;
+                setToast({ message, type });
+                setTimeout(() => {
+                    if (mountedRef.current) setToast(null);
+                }, 3000);
+            }, []);
+
+            // Render markdown content
+            const renderMarkdown = useCallback((text) => {
+                if (!text) return '';
+                try {
+                    const renderer = new marked.Renderer();
+                    marked.setOptions({
+                        renderer: renderer,
+                        breaks: true,
+                        sanitize: false,
+                        smartypants: false
+                    });
+                    return marked.parse(text);
+                } catch (error) {
+                    console.error('Markdown parsing error:', error);
+                    return text;
+                }
+            }, []);
+
+            // Initialize
+            useEffect(() => {
+                loadDocuments();
+                loadConversations();
+                loadSavedResearches();
+                checkSystemHealth();
+                loadDatabaseStats();
+            }, []);
+
+            // Auto-scroll
+            useEffect(() => {
+                if (messagesEndRef.current) {
+                    messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+                }
+            }, [messages, isThinking]);
+
+            // Poll deep research status
+            useEffect(() => {
+                if (Object.keys(deepResearchTasks).length === 0) {
+                    if (pollIntervalRef.current) {
+                        clearInterval(pollIntervalRef.current);
+                        pollIntervalRef.current = null;
+                    }
+                    return;
+                }
+
+                pollIntervalRef.current = setInterval(async () => {
+                    if (!mountedRef.current) return;
+                    
+                    for (const taskId of Object.keys(deepResearchTasks)) {
+                        if (deepResearchTasks[taskId].status === 'running') {
+                            try {
+                                const response = await fetch(`${API_BASE}/deep-research/${taskId}`);
+                                if (response.ok) {
+                                    const data = await response.json();
+                                    if (mountedRef.current) {
+                                        setDeepResearchTasks(prev => ({
+                                            ...prev,
+                                            [taskId]: data
+                                        }));
+                                        
+                                        if (data.status === 'completed' && data.result) {
+                                            setMessages(prev => prev.map(msg => 
+                                                msg.taskId === taskId 
+                                                    ? { ...msg, content: data.result, isComplete: true }
+                                                    : msg
+                                            ));
+                                            saveResearch(data.result, currentQuery || 'Deep Research');
+                                            showToast('Deep research completed!', 'success');
+                                        } else if (data.status === 'failed') {
+                                            setMessages(prev => prev.map(msg => 
+                                                msg.taskId === taskId 
+                                                    ? { ...msg, content: 'Deep research failed. Please try again.', isError: true }
+                                                    : msg
+                                            ));
+                                            showToast('Deep research failed', 'error');
+                                        }
+                                    }
+                                }
+                            } catch (error) {
+                                console.error('Error checking research status:', error);
+                            }
+                        }
+                    }
+                }, 5000);
+
+                return () => {
+                    if (pollIntervalRef.current) {
+                        clearInterval(pollIntervalRef.current);
+                        pollIntervalRef.current = null;
+                    }
+                };
+            }, [deepResearchTasks, showToast, currentQuery]);
+
+            // API Integration Functions
+
+            const loadDocuments = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/list-documents/`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (mountedRef.current) {
+                            setDocuments(data.documents || []);
+                        }
+                    } else {
+                        throw new Error('Failed to load documents');
+                    }
+                } catch (error) {
+                    console.error('Error loading documents:', error);
+                    showToast('Failed to load documents', 'error');
+                }
+            };
+
+            const loadConversations = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/conversations/`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (mountedRef.current) {
+                            setConversations(data.conversations || []);
+                        }
+                    } else {
+                        throw new Error('Failed to load conversations');
+                    }
+                } catch (error) {
+                    console.error('Error loading conversations:', error);
+                    showToast('Failed to load conversations', 'error');
+                }
+            };
+
+            const checkSystemHealth = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/system/health`);
+                    const data = await response.json();
+                    if (mountedRef.current) {
+                        setSystemHealth(data);
+                    }
+                } catch (error) {
+                    console.error('Error checking system health:', error);
+                    if (mountedRef.current) {
+                        setSystemHealth({ overall_status: 'unhealthy', error: error.message });
+                    }
+                }
+            };
+
+            const loadDatabaseStats = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/database/stats`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (mountedRef.current) {
+                            setDatabaseStats(data);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading database stats:', error);
+                }
+            };
+
+            const deleteDocument = async (pdfHash, fileName) => {
+                if (!confirm(`Delete "${fileName}"? This action cannot be undone.`)) return;
+
+                try {
+                    const response = await fetch(`${API_BASE}/documents/${pdfHash}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        await loadDocuments();
+                        setSelectedDocs(prev => prev.filter(hash => hash !== pdfHash));
+                        showToast('Document deleted successfully', 'success');
+                    } else {
+                        const error = await response.json();
+                        throw new Error(error.detail || 'Failed to delete document');
+                    }
+                } catch (error) {
+                    console.error('Error deleting document:', error);
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const deleteConversation = async (conversationId, conversationName) => {
+                if (!confirm(`Delete conversation "${conversationName}"? This action cannot be undone.`)) return;
+
+                try {
+                    const response = await fetch(`${API_BASE}/conversations/${conversationId}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        await loadConversations();
+                        if (currentConversation === conversationId) {
+                            setCurrentConversation(null);
+                            setMessages([]);
+                        }
+                        showToast('Conversation deleted successfully', 'success');
+                    } else {
+                        const error = await response.json();
+                        throw new Error(error.detail || 'Failed to delete conversation');
+                    }
+                } catch (error) {
+                    console.error('Error deleting conversation:', error);
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const deleteDeepResearchTask = async (taskId) => {
+                if (!confirm('Delete this research task and all its files? This action cannot be undone.')) return;
+
+                try {
+                    const response = await fetch(`${API_BASE}/deep-research/${taskId}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        setDeepResearchTasks(prev => {
+                            const updated = { ...prev };
+                            delete updated[taskId];
+                            return updated;
+                        });
+                        showToast('Research task deleted successfully', 'success');
+                    } else {
+                        const error = await response.json();
+                        throw new Error(error.detail || 'Failed to delete research task');
+                    }
+                } catch (error) {
+                    console.error('Error deleting research task:', error);
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const cleanupDatabaseFiles = async () => {
+                if (!confirm('Clean up temporary files? This will remove cache and temporary files.')) return;
+
+                try {
+                    const response = await fetch(`${API_BASE}/files/cleanup`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        showToast(`Cleanup completed: ${data.deleted_items?.length || 0} items removed`, 'success');
+                        await loadDatabaseStats();
+                    } else {
+                        throw new Error('Failed to cleanup files');
+                    }
+                } catch (error) {
+                    console.error('Error cleaning up files:', error);
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const resetAllData = async () => {
+                if (!confirm('DANGER: Reset ALL data? This will delete everything including conversations, documents, and research. This action cannot be undone!')) return;
+                if (!confirm('Are you absolutely sure? This will permanently delete ALL your data.')) return;
+
+                try {
+                    const response = await fetch(`${API_BASE}/files/reset-all`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        // Reset local state
+                        setMessages([]);
+                        setConversations([]);
+                        setDocuments([]);
+                        setSelectedDocs([]);
+                        setCurrentConversation(null);
+                        setDeepResearchTasks({});
+                        setSavedResearches([]);
+                        localStorage.removeItem('savedResearches');
+                        
+                        showToast('All data has been reset', 'success');
+                        await loadDatabaseStats();
+                    } else {
+                        throw new Error('Failed to reset data');
+                    }
+                } catch (error) {
+                    console.error('Error resetting data:', error);
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const loadSavedResearches = () => {
+                try {
+                    const saved = localStorage.getItem('savedResearches');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (mountedRef.current && Array.isArray(parsed)) {
+                            setSavedResearches(parsed);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error parsing saved researches:', error);
+                    localStorage.removeItem('savedResearches');
+                }
+            };
+
+            const saveResearch = (content, query) => {
+                if (!content || !query) return;
+                
+                try {
+                    const newResearch = {
+                        id: Date.now(),
+                        query: query.substring(0, 200),
+                        content,
+                        timestamp: new Date().toISOString()
+                    };
+                    
+                    const updated = [...savedResearches.slice(-49), newResearch];
+                    if (mountedRef.current) {
+                        setSavedResearches(updated);
+                    }
+                    localStorage.setItem('savedResearches', JSON.stringify(updated));
+                } catch (error) {
+                    console.error('Error saving research:', error);
+                    showToast('Failed to save research', 'warning');
+                }
+            };
+
+            const createConversation = async () => {
+                const trimmedName = newChatName.trim();
+                if (!trimmedName) {
+                    showToast('Please enter a name for the new chat', 'warning');
+                    return;
+                }
+
+                if (trimmedName.length > 100) {
+                    showToast('Chat name is too long (max 100 characters)', 'warning');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/conversations/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: trimmedName })
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        await loadConversations();
+                        if (mountedRef.current) {
+                            setCurrentConversation(data.conversation_id);
+                            setMessages([]);
+                            setShowNewChatModal(false);
+                            setNewChatName('');
+                            setSelectedDocs([]);
+                        }
+                        showToast('New chat created!', 'success');
+                    } else {
+                        const error = await response.json();
+                        throw new Error(error.detail || 'Failed to create conversation');
+                    }
+                } catch (error) {
+                    console.error('Error creating conversation:', error);
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const loadConversationHistory = async (conversationId) => {
+                if (!conversationId) return;
+                
+                try {
+                    const response = await fetch(`${API_BASE}/conversations/${conversationId}/history`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        const formattedMessages = (data.history || []).map(msg => ({
+                            type: msg.role === 'user' ? 'user' : 'assistant',
+                            content: msg.content || '',
+                            timestamp: new Date().toISOString()
+                        }));
+                        if (mountedRef.current) {
+                            setMessages(formattedMessages);
+                        }
+                    } else {
+                        throw new Error('Failed to load conversation history');
+                    }
+                } catch (error) {
+                    console.error('Error loading conversation history:', error);
+                    showToast('Failed to load conversation history', 'error');
+                }
+            };
+
+            const handleFileUpload = async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+
+                if (!file.name.toLowerCase().endsWith('.pdf')) {
+                    showToast('Please select a PDF file', 'error');
+                    event.target.value = '';
+                    return;
+                }
+
+                if (file.size > 10 * 1024 * 1024) {
+                    showToast('File too large. Maximum size is 10MB', 'error');
+                    event.target.value = '';
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                if (mountedRef.current) {
+                    setUploadProgress(0);
+                }
+
+                try {
+                    const xhr = new XMLHttpRequest();
+                    
+                    xhr.upload.onprogress = (e) => {
+                        if (e.lengthComputable && mountedRef.current) {
+                            const percentComplete = (e.loaded / e.total) * 100;
+                            setUploadProgress(Math.round(percentComplete));
+                        }
+                    };
+
+                    const uploadPromise = new Promise((resolve, reject) => {
+                        xhr.onload = () => {
+                            if (xhr.status >= 200 && xhr.status < 300) {
+                                resolve(JSON.parse(xhr.responseText));
+                            } else {
+                                reject(new Error(JSON.parse(xhr.responseText).detail || 'Upload failed'));
+                            }
+                        };
+                        xhr.onerror = () => reject(new Error('Upload failed'));
+                        xhr.open('POST', `${API_BASE}/ingest-pdf/`);
+                        xhr.send(formData);
+                    });
+
+                    const data = await uploadPromise;
+                    
+                    if (data.status === 'duplicate') {
+                        showToast('Document already exists in knowledge base', 'warning');
+                    } else {
+                        await loadDocuments();
+                        showToast(`Successfully uploaded "${file.name}" (${data.chunks_created || 0} chunks)`, 'success');
+                    }
+                } catch (error) {
+                    console.error('Error uploading file:', error);
+                    showToast(error.message || 'Failed to upload file. Please ensure it is a valid PDF.', 'error');
+                } finally {
+                    if (mountedRef.current) {
+                        setUploadProgress(null);
+                    }
+                    event.target.value = '';
+                }
+            };
+
+            const getThinkingStepsForIntent = (intent, hasDocuments) => {
+                if (!intent) {
+                    return [
+                        "🤔 Analyzing your query",
+                        "🧠 Processing request", 
+                        "⚡ Preparing response"
+                    ];
+                }
+                
+                switch(intent) {
+                    case 'google_search':
+                        return [
+                            "🔍 Analyzing web search query",
+                            "🎯 Identifying key search terms",
+                            "🌐 Connecting to search engines",
+                            "📡 Scanning web results",
+                            "🛡️ Filtering reliable sources",
+                            "🧩 Cross-referencing information",
+                            "📝 Synthesizing findings",
+                            "✅ Finalizing response"
+                        ];
+                    case 'deep_research':
+                        return [
+                            "🔬 Initializing deep research",
+                            "📚 Accessing research databases",
+                            "🌍 Scanning information sources",
+                            "📖 Analyzing scholarly content",
+                            "🔍 Mining research papers",
+                            "📊 Processing data patterns",
+                            "🏛️ Consulting authoritative sources",
+                            "⚗️ Examining evidence quality",
+                            "🧠 Synthesizing insights",
+                            "📋 Structuring analysis",
+                            "🎯 Finalizing conclusions"
+                        ];
+                    default:
+                        if (hasDocuments) {
+                            return [
+                                "📑 Analyzing documents",
+                                "🔍 Searching content",
+                                "📄 Extracting passages",
+                                "🧩 Synthesizing insights",
+                                "💡 Formulating response"
+                            ];
+                        } else {
+                            return [
+                                "🤔 Processing question",
+                                "💭 Analyzing context",
+                                "📝 Formulating response"
+                            ];
+                        }
+                }
+            };
+
+            const sendMessage = async () => {
+                const trimmedMessage = inputMessage.trim();
+                if (!trimmedMessage) {
+                    showToast('Please enter a message', 'warning');
+                    return;
+                }
+
+                if (!currentConversation) {
+                    setShowNewChatModal(true);
+                    return;
+                }
+
+                if (trimmedMessage.length > 5000) {
+                    showToast('Message is too long (max 5000 characters)', 'warning');
+                    return;
+                }
+
+                const userMessage = {
+                    type: 'user',
+                    content: trimmedMessage,
+                    timestamp: new Date().toISOString()
+                };
+                
+                if (mountedRef.current) {
+                    setMessages(prev => [...prev, userMessage]);
+                    setCurrentQuery(trimmedMessage);
+                }
+                
+                if (mountedRef.current) {
+                    setInputMessage('');
+                    setIsThinking(true);
+                    setCurrentStep(0);
+                }
+
+                const steps = getThinkingStepsForIntent(null, selectedDocs.length > 0);
+                setThinkingSteps(steps);
+                setCurrentIntent(null);
+
+                if (stepIntervalRef.current) {
+                    clearInterval(stepIntervalRef.current);
+                }
+
+                stepIntervalRef.current = setInterval(() => {
+                    if (!mountedRef.current) return;
+                    setCurrentStep(prev => {
+                        const nextStep = prev + 1;
+                        return nextStep >= steps.length ? steps.length - 1 : nextStep;
+                    });
+                }, 2000);
+
+                try {
+                    const requestBody = {
+                        query: trimmedMessage,
+                        conversation_id: currentConversation,
+                        web_search: webSearchEnabled,
+                        deep_research: deepResearchEnabled,
+                        pdf_hash: selectedDocs.length === 1 ? selectedDocs[0] : 
+                                 selectedDocs.length > 1 ? selectedDocs : null
+                    };
+
+                    const response = await fetch(`${API_BASE}/chat/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestBody)
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        
+                        if (data.intent && mountedRef.current) {
+                            setCurrentIntent(data.intent);
+                            const intentSteps = getThinkingStepsForIntent(data.intent, selectedDocs.length > 0);
+                            setThinkingSteps(intentSteps);
+                        }
+                        
+                        if (data.task_id) {
+                            if (mountedRef.current) {
+                                setDeepResearchTasks(prev => ({
+                                    ...prev,
+                                    [data.task_id]: {
+                                        task_id: data.task_id,
+                                        status: 'running',
+                                        progress: 0.1
+                                    }
+                                }));
+                                setMessages(prev => [...prev, {
+                                    type: 'assistant',
+                                    content: data.response || 'Starting deep research...',
+                                    intent: data.intent,
+                                    taskId: data.task_id,
+                                    timestamp: new Date().toISOString()
+                                }]);
+                            }
+                        } else {
+                            if (mountedRef.current) {
+                                setMessages(prev => [...prev, {
+                                    type: 'assistant',
+                                    content: data.response || 'No response received',
+                                    intent: data.intent,
+                                    timestamp: new Date().toISOString()
+                                }]);
+                            }
+                        }
+                    } else {
+                        const error = await response.json();
+                        throw new Error(error.detail || 'Failed to send message');
+                    }
+                } catch (error) {
+                    console.error('Error sending message:', error);
+                    showToast(error.message || 'Failed to send message', 'error');
+                    if (mountedRef.current) {
+                        setMessages(prev => [...prev, {
+                            type: 'assistant',
+                            content: `Error: ${error.message || 'Failed to process request'}`,
+                            isError: true,
+                            timestamp: new Date().toISOString()
+                        }]);
+                    }
+                } finally {
+                    if (stepIntervalRef.current) {
+                        clearInterval(stepIntervalRef.current);
+                        stepIntervalRef.current = null;
+                    }
+                    if (mountedRef.current) {
+                        setIsThinking(false);
+                        setThinkingSteps([]);
+                        setCurrentStep(0);
+                        setCurrentIntent(null);
+                    }
+                }
+            };
+
+            const toggleDocSelection = (docHash) => {
+                if (!mountedRef.current || !docHash) return;
+                setSelectedDocs(prev => 
+                    prev.includes(docHash)
+                        ? prev.filter(h => h !== docHash)
+                        : [...prev, docHash]
+                );
+            };
+
+            const renderThinkingAnimation = () => {
+                if (!isThinking || thinkingSteps.length === 0) return null;
+                
+                const currentStepText = thinkingSteps[currentStep] || thinkingSteps[0] || "Thinking";
+                
+                return (
+                    <div className="thinking-container">
+                        <div className="flex gap-1">
+                            <div className="thinking-dot"></div>
+                            <div className="thinking-dot"></div>
+                            <div className="thinking-dot"></div>
+                        </div>
+                        <div className="thinking-text">
+                            {currentStepText}
+                        </div>
+                    </div>
+                );
+            };
+
+            const renderFileSection = () => (
+                <div className="px-4 pb-4">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-gray-400 text-sm">PDF Documents</span>
+                        <button
+                            onClick={() => fileInputRef.current?.click()}
+                            className="text-purple-400 hover:text-purple-300 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={uploadProgress !== null}
+                        >
+                            {uploadProgress !== null ? (
+                                <span>Uploading...</span>
+                            ) : (
+                                <><i className="fas fa-plus"></i> Add</>
+                            )}
+                        </button>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept=".pdf"
+                            onChange={handleFileUpload}
+                            className="hidden"
+                        />
+                    </div>
+                    {uploadProgress !== null && (
+                        <div className="upload-progress mb-3">
+                            <div 
+                                className="upload-progress-fill"
+                                style={{ width: `${uploadProgress}%` }}
+                            ></div>
+                        </div>
+                    )}
+                    <div className="space-y-2 max-h-64 overflow-y-auto scrollbar-thin">
+                        {documents.length === 0 ? (
+                            <div className="text-gray-600 text-sm text-center py-4">
+                                No documents uploaded
+                            </div>
+                        ) : (
+                            documents.map(doc => (
+                                <div
+                                    key={doc.pdf_hash}
+                                    onClick={() => toggleDocSelection(doc.pdf_hash)}
+                                    className={`file-item p-3 rounded-lg cursor-pointer ${
+                                        selectedDocs.includes(doc.pdf_hash) ? 'selected' : ''
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <i className={`fas fa-file-pdf ${
+                                            selectedDocs.includes(doc.pdf_hash) ? 'text-purple-400' : 'text-gray-500'
+                                        }`}></i>
+                                        <span className="text-sm text-gray-300 truncate flex-1">
+                                            {doc.paper_title || 'Untitled Document'}
+                                        </span>
+                                        {selectedDocs.includes(doc.pdf_hash) && (
+                                            <i className="fas fa-check-circle text-purple-400 text-sm"></i>
+                                        )}
+                                    </div>
+                                    <button
+                                        className="delete-btn"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            deleteDocument(doc.pdf_hash, doc.paper_title || 'Untitled Document');
+                                        }}
+                                        title="Delete document"
+                                    >
+                                        <i className="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                    {selectedDocs.length > 0 && (
+                        <div className="mt-3 p-2 bg-purple-900/20 rounded-lg">
+                            <span className="text-xs text-purple-300">
+                                {selectedDocs.length} document{selectedDocs.length > 1 ? 's' : ''} selected
+                            </span>
+                        </div>
+                    )}
+                </div>
+            );
+
+            const renderSavedResearch = () => (
+                <div className="px-4 pb-4">
+                    <div className="text-gray-400 text-sm mb-3">Saved Research</div>
+                    <div className="space-y-2 max-h-64 overflow-y-auto scrollbar-thin">
+                        {savedResearches.length === 0 ? (
+                            <div className="text-gray-600 text-sm text-center py-4">
+                                No saved research yet
+                            </div>
+                        ) : (
+                            savedResearches.map(research => (
+                                <div
+                                    key={research.id}
+                                    className="p-3 rounded-lg bg-gray-900 hover:bg-gray-800 cursor-pointer transition-colors"
+                                    onClick={() => {
+                                        if (mountedRef.current) {
+                                            setMessages([{
+                                                type: 'system',
+                                                content: `Loaded saved research: "${research.query}"`,
+                                                timestamp: new Date().toISOString()
+                                            }, {
+                                                type: 'assistant',
+                                                content: research.content,
+                                                timestamp: research.timestamp
+                                            }]);
+                                            setActiveMenu('ask');
+                                        }
+                                    }}
+                                >
+                                    <div className="text-sm text-gray-300 truncate">
+                                        {research.query || 'Untitled Research'}
+                                    </div>
+                                    <div className="text-xs text-gray-500 mt-1">
+                                        {new Date(research.timestamp).toLocaleDateString()}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+
+            const renderSystemStats = () => (
+                <div className="px-4 pb-4">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-gray-400 text-sm">System Status</span>
+                        <button
+                            onClick={() => {
+                                checkSystemHealth();
+                                loadDatabaseStats();
+                            }}
+                            className="text-purple-400 hover:text-purple-300 text-sm"
+                        >
+                            <i className="fas fa-refresh"></i> Refresh
+                        </button>
+                    </div>
+                    
+                    {systemHealth && (
+                        <div className="mb-4 p-3 rounded-lg bg-gray-900">
+                            <div className="flex items-center gap-2 mb-2">
+                                <div className={`health-indicator ${systemHealth.overall_status === 'healthy' ? 'healthy' : 'unhealthy'}`}></div>
+                                <span className="text-sm font-medium">
+                                    {systemHealth.overall_status === 'healthy' ? 'System Healthy' : 'System Issues'}
+                                </span>
+                            </div>
+                            {systemHealth.error && (
+                                <div className="text-xs text-red-400 mt-1">{systemHealth.error}</div>
+                            )}
+                        </div>
+                    )}
+
+                    {databaseStats && (
+                        <div className="stats-grid">
+                            <div className="stat-card">
+                                <div className="text-xs text-gray-400 mb-1">Conversations</div>
+                                <div className="text-sm font-medium">{databaseStats.conversations?.count || 0}</div>
+                            </div>
+                            <div className="stat-card">
+                                <div className="text-xs text-gray-400 mb-1">Documents</div>
+                                <div className="text-sm font-medium">{databaseStats.vector_store?.document_count || 0}</div>
+                            </div>
+                            <div className="stat-card">
+                                <div className="text-xs text-gray-400 mb-1">Research Tasks</div>
+                                <div className="text-sm font-medium">{databaseStats.deep_research?.active_tasks || 0}</div>
+                            </div>
+                            <div className="stat-card">
+                                <div className="text-xs text-gray-400 mb-1">Disk Usage</div>
+                                <div className="text-sm font-medium">
+                                    {databaseStats.disk_usage ? 
+                                        `${(databaseStats.disk_usage.total_mb || 0).toFixed(1)}MB` : '0MB'
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="mt-4 space-y-2">
+                        <button
+                            onClick={cleanupDatabaseFiles}
+                            className="w-full text-left px-3 py-2 rounded-lg text-sm text-gray-300 hover:bg-gray-900 transition-colors"
+                        >
+                            <i className="fas fa-broom mr-2"></i>
+                            Cleanup Temp Files
+                        </button>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="flex h-screen bg-black">
+                    {/* Toast Notification */}
+                    {toast && (
+                        <div className={`fixed top-4 right-4 z-50 success-toast px-4 py-3 rounded-lg shadow-lg ${
+                            toast.type === 'success' ? 'bg-green-600' :
+                            toast.type === 'error' ? 'bg-red-600' :
+                            toast.type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600'
+                        }`}>
+                            <span className="text-white text-sm">{toast.message}</span>
+                        </div>
+                    )}
+
+                    {/* Sidebar */}
+                    <div className="sidebar w-64 flex flex-col">
+                        {/* Logo */}
+                        <div className="p-4 flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center">
+                                <i className="fas fa-robot text-white text-sm"></i>
+                            </div>
+                            <span className="text-white font-semibold">Research Assistant</span>
+                        </div>
+
+                        {/* Menu Items */}
+                        <div className="flex-1 px-4">
+                            <button 
+                                onClick={() => setActiveMenu('ask')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'ask' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-comment text-sm w-5"></i>
+                                <span className="text-sm">Ask</span>
+                            </button>
+                            
+                            <button 
+                                onClick={() => setActiveMenu('files')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'files' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-folder text-sm w-5"></i>
+                                <span className="text-sm">Files</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveMenu('history')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'history' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-history text-sm w-5"></i>
+                                <span className="text-sm">History</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveMenu('research')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'research' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-microscope text-sm w-5"></i>
+                                <span className="text-sm">Research</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveMenu('system')}
+                                className={`menu-item w-full flex items-center gap-3 px-3 py-2 mb-1 ${activeMenu === 'system' ? 'active' : ''}`}
+                            >
+                                <i className="fas fa-cog text-sm w-5"></i>
+                                <span className="text-sm">System</span>
+                            </button>
+
+                            {/* New Chat Button */}
+                            <button 
+                                onClick={() => setShowNewChatModal(true)}
+                                className="new-chat-btn w-full flex items-center justify-center gap-2 px-3 py-2 mt-4 rounded-lg text-white font-medium text-sm"
+                            >
+                                <i className="fas fa-plus"></i>
+                                New Chat
+                            </button>
+                        </div>
+
+                        {/* Dynamic Content Based on Active Menu */}
+                        {activeMenu === 'files' && renderFileSection()}
+                        {activeMenu === 'research' && renderSavedResearch()}
+                        {activeMenu === 'system' && renderSystemStats()}
+                        {activeMenu === 'history' && (
+                            <div className="px-4 pb-4">
+                                <div className="text-gray-400 text-sm mb-3">Conversation History</div>
+                                <div className="space-y-1 max-h-48 overflow-y-auto scrollbar-thin">
+                                    {conversations.length === 0 ? (
+                                        <div className="text-gray-600 text-sm text-center py-4">
+                                            No conversations yet
+                                        </div>
+                                    ) : (
+                                        conversations.map(conv => (
+                                            <div key={conv.conversation_id} className="conversation-item">
+                                                <button
+                                                    onClick={() => {
+                                                        setCurrentConversation(conv.conversation_id);
+                                                        loadConversationHistory(conv.conversation_id);
+                                                        setActiveMenu('ask');
+                                                    }}
+                                                    className={`w-full text-left px-3 py-2 rounded-lg text-sm truncate transition-colors ${
+                                                        currentConversation === conv.conversation_id
+                                                            ? 'bg-gray-800 text-white'
+                                                            : 'text-gray-400 hover:bg-gray-900 hover:text-white'
+                                                    }`}
+                                                >
+                                                    {conv.name || 'Untitled Conversation'}
+                                                </button>
+                                                <button
+                                                    className="delete-btn"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        deleteConversation(conv.conversation_id, conv.name || 'Untitled Conversation');
+                                                    }}
+                                                    title="Delete conversation"
+                                                >
+                                                    <i className="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Settings Dropdown */}
+                        <div className="px-4 pb-4 relative" ref={settingsRef}>
+                            <button
+                                onClick={() => setShowSettingsDropdown(!showSettingsDropdown)}
+                                className="w-full flex items-center gap-3 px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-900 rounded-lg transition-colors"
+                            >
+                                <i className="fas fa-ellipsis-h text-sm w-5"></i>
+                                <span className="text-sm">More</span>
+                                <i className={`fas fa-chevron-${showSettingsDropdown ? 'up' : 'down'} text-xs ml-auto`}></i>
+                            </button>
+                            
+                            {showSettingsDropdown && (
+                                <div className="dropdown">
+                                    <div
+                                        className="dropdown-item"
+                                        onClick={() => {
+                                            cleanupDatabaseFiles();
+                                            setShowSettingsDropdown(false);
+                                        }}
+                                    >
+                                        <i className="fas fa-broom mr-2"></i>
+                                        Cleanup Files
+                                    </div>
+                                    <div
+                                        className="dropdown-item danger"
+                                        onClick={() => {
+                                            resetAllData();
+                                            setShowSettingsDropdown(false);
+                                        }}
+                                    >
+                                        <i className="fas fa-exclamation-triangle mr-2"></i>
+                                        Reset All Data
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Main Chat Area */}
+                    <div className="flex-1 main-area flex flex-col">
+                        {/* Messages Area */}
+                        <div className="flex-1 overflow-y-auto scrollbar-thin relative z-10">
+                            <div className="max-w-4xl mx-auto px-8 py-8">
+                                {messages.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center h-full min-h-[500px]">
+                                        <div className="text-6xl font-bold mb-8 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent">
+                                            Research Assistant
+                                        </div>
+                                        <div className="text-gray-400 text-lg mb-6">
+                                            What do you want to know?
+                                        </div>
+                                        {!currentConversation && (
+                                            <button
+                                                onClick={() => setShowNewChatModal(true)}
+                                                className="px-6 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg text-white font-medium transition-colors"
+                                            >
+                                                Start New Chat
+                                            </button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-6">
+                                        {messages.map((msg, idx) => (
+                                            <div key={idx} className="message-bubble">
+                                                {msg.type === 'system' ? (
+                                                    <div className="text-center">
+                                                        <span className="inline-block bg-gray-800/50 text-gray-300 px-4 py-2 rounded-lg text-sm backdrop-blur">
+                                                            {msg.content}
+                                                        </span>
+                                                    </div>
+                                                ) : msg.type === 'user' ? (
+                                                    <div className="flex justify-end">
+                                                        <div className="max-w-2xl bg-gradient-to-r from-purple-600 to-purple-500 text-white px-4 py-3 rounded-2xl rounded-br-sm">
+                                                            <p className="whitespace-pre-wrap">{msg.content}</p>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex gap-3">
+                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center flex-shrink-0">
+                                                            <i className="fas fa-robot text-white text-sm"></i>
+                                                        </div>
+                                                        <div className="flex-1 max-w-2xl">
+                                                            {msg.intent && (
+                                                                <div className="intent-badge">
+                                                                    Intent: {msg.intent}
+                                                                </div>
+                                                            )}
+                                                            {msg.taskId && !msg.isComplete && (
+                                                                <div className="mb-3 p-3 bg-purple-900/30 rounded-lg border border-purple-800">
+                                                                    <div className="flex items-center gap-3">
+                                                                        <div className="animate-spin h-4 w-4 border-2 border-purple-500 border-t-transparent rounded-full"></div>
+                                                                        <span className="text-purple-300 text-sm">Research in progress...</span>
+                                                                        {deepResearchTasks[msg.taskId] && (
+                                                                            <button
+                                                                                onClick={() => deleteDeepResearchTask(msg.taskId)}
+                                                                                className="ml-auto text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded"
+                                                                                title="Cancel research"
+                                                                            >
+                                                                                <i className="fas fa-times"></i>
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                            <div className="assistant-message-content">
+                                                                <div 
+                                                                    className={`markdown-content ${msg.isError ? 'text-red-400' : ''}`}
+                                                                    dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                        {renderThinkingAnimation()}
+                                        <div ref={messagesEndRef} />
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Input Area */}
+                        <div className="px-8 pb-8 relative z-10">
+                            <div className="max-w-4xl mx-auto">
+                                {selectedDocs.length > 0 && (
+                                    <div className="mb-2 flex items-center gap-2 flex-wrap">
+                                        <span className="text-xs text-gray-400">Using documents:</span>
+                                        {selectedDocs.map(docHash => {
+                                            const doc = documents.find(d => d.pdf_hash === docHash);
+                                            return doc ? (
+                                                <span key={docHash} className="text-xs bg-purple-900/30 text-purple-300 px-2 py-1 rounded">
+                                                    {(doc.paper_title || 'Untitled').substring(0, 30)}...
+                                                </span>
+                                            ) : null;
+                                        })}
+                                        <button
+                                            onClick={() => setSelectedDocs([])}
+                                            className="text-xs text-gray-500 hover:text-gray-300 ml-2"
+                                            title="Clear selection"
+                                        >
+                                            <i className="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                )}
+                                <div className="input-container rounded-2xl p-1 flex items-center gap-2">
+                                    <input
+                                        ref={inputRef}
+                                        type="text"
+                                        value={inputMessage}
+                                        onChange={(e) => setInputMessage(e.target.value)}
+                                        onKeyPress={(e) => e.key === 'Enter' && !isThinking && sendMessage()}
+                                        placeholder="What do you want to know?"
+                                        className="flex-1 bg-transparent px-4 py-3 text-white placeholder-gray-500 focus:outline-none"
+                                        disabled={isThinking}
+                                        maxLength={5000}
+                                    />
+                                    
+                                    {/* Tool Buttons */}
+                                    <button
+                                        onClick={() => setWebSearchEnabled(!webSearchEnabled)}
+                                        className={`tool-button px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                            webSearchEnabled ? 'active' : ''
+                                        }`}
+                                        title="Enable web search for real-time information"
+                                        disabled={isThinking}
+                                    >
+                                        <i className="fas fa-globe mr-1.5"></i>
+                                        Web
+                                    </button>
+
+                                    <button
+                                        onClick={() => setDeepResearchEnabled(!deepResearchEnabled)}
+                                        className={`tool-button px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                            deepResearchEnabled ? 'active' : ''
+                                        }`}
+                                        title="Enable deep research for comprehensive analysis"
+                                        disabled={isThinking}
+                                    >
+                                        <i className="fas fa-microscope mr-1.5"></i>
+                                        Deep
+                                    </button>
+
+                                    <button
+                                        onClick={sendMessage}
+                                        disabled={isThinking || !inputMessage.trim()}
+                                        className="px-4 py-2 text-gray-400 hover:text-white disabled:opacity-50 transition-colors"
+                                        title={isThinking ? "Processing..." : "Send message"}
+                                    >
+                                        <i className="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                                
+                                {/* Character count */}
+                                {inputMessage.length > 4000 && (
+                                    <div className="text-xs text-gray-500 mt-1 text-right">
+                                        {inputMessage.length}/5000 characters
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* New Chat Modal */}
+                    {showNewChatModal && (
+                        <div className="fixed inset-0 modal-backdrop flex items-center justify-center z-50">
+                            <div className="modal-content rounded-2xl p-6 w-96">
+                                <h3 className="text-xl font-semibold text-white mb-4">New Chat</h3>
+                                <input
+                                    type="text"
+                                    value={newChatName}
+                                    onChange={(e) => setNewChatName(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && createConversation()}
+                                    placeholder="Enter chat name..."
+                                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 mb-4"
+                                    autoFocus
+                                    maxLength={100}
+                                />
+                                <div className="flex gap-3 justify-end">
+                                    <button
+                                        onClick={() => {
+                                            setShowNewChatModal(false);
+                                            setNewChatName('');
+                                        }}
+                                        className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={createConversation}
+                                        disabled={!newChatName.trim()}
+                                        className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        Create
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<ResearchAssistant />, document.getElementById('root'));
+    </script>
+</body>
+</html>
