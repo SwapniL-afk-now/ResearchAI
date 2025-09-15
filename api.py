@@ -498,7 +498,7 @@ if __name__ == "__main__":
         console.print(f"[bold yellow]Auto-reload is enabled - watching for file changes[/bold yellow]")
     
     uvicorn.run(
-        "router_api:app" if args.reload else app,
+        "api:app" if args.reload else app,
         host=args.host,
         port=args.port,
         reload=args.reload

@@ -1,7 +1,7 @@
-# router_functions.py
+# main.py
 """
-Business Logic and Helper Functions for Research Assistant Router
-Contains all core functionality, services, and processing logic
+Enhanced Research Assistant Router with Wikipedia Integration
+Contains all core functionality, services, and processing logic with enhanced Wikipedia support
 """
 import os
 import logging
@@ -27,7 +27,7 @@ from src.utils.memory_manager import MemoryManager
 from src.intelligent_database.intelligent_ingestion_pipeline import (
     AdvancedSectionClassifier, DocumentProcessor, chunk_text
 )
-from src.router.intent_router import IntentDetector
+from src.router.enhanced_intent_detector import IntentDetector
 
 # --- Import ALL tool FUNCTIONS ---
 from src.tools.innovate_tool import run_innovate_tool
@@ -41,6 +41,9 @@ from src.tools.code_tool import run_code_tool
 from src.tools.prove_tool import run_prove_tool
 from src.tools.google_search_tool import run_web_search_tool as run_google_search_tool
 from src.tools.deep_research_tool import run_deep_research
+
+# --- Import Enhanced Wikipedia Integration ---
+from src.url_extractor.wikipedia import WikipediaSearcher, fetch_and_convert_to_markdown
 
 # --- Configuration & Shared Instances ---
 load_dotenv()
@@ -57,6 +60,587 @@ logging.basicConfig(
 # Track deep research tasks (global state)
 deep_research_tasks = {}
 
+class IntelligentWikipediaIntegrator:
+    """
+    Enhanced Wikipedia integration with intelligent agricultural content filtering.
+    Processes content based on agricultural query relevance before synthesis with Gemini.
+    """
+    
+    # Agricultural and research-focused section priorities
+    AGRICULTURAL_SECTION_PRIORITIES = {
+        # Highest priority - Agricultural essentials
+        'cultivation': 4.0, 'farming': 4.0, 'agriculture': 4.0, 'growing': 4.0,
+        'production': 3.8, 'yield': 3.8, 'harvest': 3.8, 'breeding': 3.8,
+        'varieties': 3.5, 'cultivars': 3.5, 'strains': 3.5, 'types': 3.5,
+        
+        # High priority - Research and development
+        'research': 3.2, 'development': 3.2, 'improvement': 3.2, 'breeding program': 3.2,
+        'characteristics': 3.0, 'properties': 3.0, 'traits': 3.0, 'features': 3.0,
+        'genetics': 2.8, 'genetic': 2.8, 'biotechnology': 2.8, 'molecular': 2.8,
+        
+        # Medium-high priority - Core information
+        'description': 2.8, 'overview': 2.8, 'introduction': 2.8, 'definition': 2.8,
+        'origin': 2.5, 'history': 2.5, 'background': 2.5, 'development': 2.5,
+        
+        # Medium priority - Applications and usage
+        'uses': 2.3, 'applications': 2.3, 'utilization': 2.3, 'consumption': 2.3,
+        'nutrition': 2.2, 'nutritional': 2.2, 'quality': 2.2, 'composition': 2.2,
+        'processing': 2.0, 'storage': 2.0, 'preservation': 2.0, 'handling': 2.0,
+        
+        # Lower priority - Environmental and economic
+        'climate': 1.8, 'environment': 1.8, 'sustainability': 1.8, 'adaptation': 1.8,
+        'economics': 1.5, 'market': 1.5, 'trade': 1.5, 'commercial': 1.5,
+        'impact': 1.3, 'significance': 1.3, 'importance': 1.3,
+        
+        # Lowest priority - Meta information
+        'references': 0.5, 'external links': 0.5, 'see also': 0.5, 'notes': 0.5,
+        'further reading': 0.3, 'bibliography': 0.3, 'navigation': 0.2
+    }
+    
+    # Agricultural-focused factual indicators
+    AGRICULTURAL_INDICATORS = [
+        # Measurements and quantities
+        r'\d+(?:\.\d+)?\s*(?:tons?|tonnes?|kg|grams?|lbs?|pounds?)\s*(?:per|/)\s*(?:hectare|acre|ha)',  # Yield
+        r'\d+(?:\.\d+)?\s*(?:cm|meters?|m|feet|ft|inches?)\s*(?:tall|high|height|length)',  # Plant dimensions
+        r'\d+(?:\.\d+)?\s*(?:days?|weeks?|months?)\s*(?:maturity|harvest|flowering|germination)',  # Growth periods
+        r'\d+(?:\.\d+)?\s*(?:°C|°F|degrees?)\s*(?:temperature|temp)',  # Temperature requirements
+        r'\d+(?:\.\d+)?\s*(?:mm|cm|inches?)\s*(?:rainfall|precipitation|water)',  # Water requirements
+        r'\d+(?:\.\d+)?\s*(?:%|percent)\s*(?:protein|starch|moisture|fiber)',  # Nutritional content
+        
+        # Agricultural terminology
+        r'(?:scientific|common|botanical)\s+name',
+        r'genus|species|family|order|cultivar|variety|strain',
+        r'originated?|developed|bred|created|introduced|released',
+        r'resistant\s+to|tolerance|tolerant|immunity|immune',
+        r'disease|pest|insect|pathogen|fungus|virus|bacteria',
+        r'soil\s+(?:type|condition|requirement|fertility|pH)',
+        r'irrigation|fertilizer|pesticide|herbicide|fungicide',
+        
+        # Research institutions and programs
+        r'(?:IRRI|BRRI|CIMMYT|research\s+institute|agricultural\s+research)',
+        r'breeding\s+program|variety\s+development|crop\s+improvement',
+        r'field\s+trials?|experimental|study|studies|research',
+    ]
+    
+    # Agricultural stop words (more specific)
+    AGRICULTURAL_STOP_WORDS = {
+        'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'he', 'in', 
+        'is', 'it', 'its', 'of', 'on', 'that', 'the', 'to', 'was', 'were', 'will', 'with',
+        'how', 'what', 'when', 'where', 'why', 'who', 'which', 'this', 'these', 'those',
+        'tell', 'me', 'about', 'explain', 'describe', 'give', 'show', 'find', 'get', 'can',
+        'also', 'other', 'more', 'most', 'many', 'some', 'such', 'very', 'much', 'well',
+        'first', 'may', 'used', 'use', 'using', 'made', 'make', 'way', 'ways', 'often'
+    }
+
+    def __init__(self, llm_provider):
+        self.llm_provider = llm_provider
+        self.wikipedia_searcher = WikipediaSearcher()
+        console.print("[green]Intelligent Agricultural Wikipedia Integrator initialized[/green]")
+
+    def extract_agricultural_keywords(self, query: str) -> List[Tuple[str, float]]:
+        """Extract and score agricultural keywords from query."""
+        # Convert to lowercase and split into words
+        words = re.findall(r'\b[a-zA-Z]+\b', query.lower())
+        
+        # Remove stop words and short words
+        keywords = [word for word in words 
+                   if word not in self.AGRICULTURAL_STOP_WORDS and len(word) > 2]
+        
+        # Score keywords based on agricultural relevance
+        scored_keywords = []
+        agricultural_terms = {
+            'rice', 'wheat', 'corn', 'maize', 'crop', 'variety', 'cultivar', 'breeding', 
+            'yield', 'production', 'agriculture', 'farming', 'cultivation', 'harvest',
+            'plant', 'seed', 'grain', 'research', 'development', 'improvement', 'genetics',
+            'disease', 'resistance', 'tolerance', 'quality', 'nutrition', 'protein'
+        }
+        
+        for keyword in keywords:
+            # Base score
+            score = 1.0
+            
+            # Boost agricultural terms
+            if keyword in agricultural_terms:
+                score += 2.0
+            
+            # Boost technical terms (often important in agricultural context)
+            if keyword.isupper() or any(char.isdigit() for char in keyword):
+                score += 1.5
+            
+            # Boost longer, more specific terms
+            if len(keyword) > 6:
+                score += 0.5
+            
+            scored_keywords.append((keyword, score))
+        
+        # Sort by score and return top keywords
+        scored_keywords.sort(key=lambda x: x[1], reverse=True)
+        return scored_keywords[:5]
+
+    def score_sentence_relevance(self, sentence: str, query_keywords: List[Tuple[str, float]]) -> float:
+        """Score a sentence based on its relevance to the agricultural query."""
+        if not sentence or len(sentence.strip()) < 20:
+            return 0.0
+        
+        sentence_lower = sentence.lower()
+        score = 0.0
+        
+        # Keyword matching score
+        for keyword, weight in query_keywords:
+            if keyword in sentence_lower:
+                # Exact match bonus
+                if f' {keyword} ' in f' {sentence_lower} ':
+                    score += weight * 2.0
+                else:
+                    score += weight
+        
+        # Agricultural factual indicators bonus
+        for pattern in self.AGRICULTURAL_INDICATORS:
+            if re.search(pattern, sentence_lower):
+                score += 1.5
+        
+        # Position bonus (earlier sentences often more important)
+        # This will be applied later when we know sentence position
+        
+        # Length penalty for very long sentences (often less focused)
+        if len(sentence) > 300:
+            score *= 0.8
+        
+        # Scientific/technical language bonus
+        technical_terms = ['study', 'research', 'analysis', 'data', 'results', 'findings', 
+                          'experiment', 'trial', 'evaluation', 'assessment', 'investigation']
+        for term in technical_terms:
+            if term in sentence_lower:
+                score += 0.3
+                break
+        
+        return score
+
+    def extract_section_content(self, content: str, section_name: str) -> List[str]:
+        """Extract sentences from a specific section."""
+        content_lower = content.lower()
+        section_lower = section_name.lower()
+        
+        # Find section start
+        section_patterns = [
+            rf'^#{1,6}\s*{re.escape(section_lower)}',
+            rf'^#{1,6}\s*{re.escape(section_lower)}s?',  # Handle plural
+            rf'\n#{1,6}\s*{re.escape(section_lower)}',
+            rf'\n#{1,6}\s*{re.escape(section_lower)}s?',
+        ]
+        
+        section_start = -1
+        for pattern in section_patterns:
+            match = re.search(pattern, content_lower, re.MULTILINE | re.IGNORECASE)
+            if match:
+                section_start = match.start()
+                break
+        
+        if section_start == -1:
+            return []
+        
+        # Find next section (section end)
+        next_section_match = re.search(r'\n#{1,6}\s*[^\n]+', content[section_start + 1:], re.MULTILINE)
+        section_end = section_start + next_section_match.start() + 1 if next_section_match else len(content)
+        
+        # Extract section content
+        section_content = content[section_start:section_end]
+        
+        # Split into sentences
+        sentences = re.split(r'[.!?]+\s+', section_content)
+        return [s.strip() for s in sentences if len(s.strip()) > 20]
+
+    def intelligently_extract_content(self, wikipedia_contents: List[Dict[str, Any]], 
+                                    query: str, max_tokens: int = 1200) -> str:
+        """Intelligently extract relevant agricultural content from Wikipedia articles."""
+        if not wikipedia_contents:
+            return "No Wikipedia content was successfully retrieved."
+        
+        console.print(f"[cyan]Intelligent extraction: Processing {len(wikipedia_contents)} articles[/cyan]")
+        
+        # Extract query keywords
+        query_keywords = self.extract_agricultural_keywords(query)
+        console.print(f"[yellow]Query keywords:[/yellow] {[kw[0] for kw in query_keywords]}")
+        
+        extracted_content = []
+        current_tokens = 0
+        token_estimate_per_char = 1/4  # Rough estimate: 4 characters per token
+        
+        for article_idx, content_data in enumerate(wikipedia_contents):
+            title = content_data["title"]
+            full_text = content_data["content"]
+            url = content_data["url"]
+            
+            console.print(f"[green]Processing article {article_idx + 1}:[/green] {title}")
+            
+            # Split content into lines for section detection
+            lines = full_text.split('\n')
+            current_section = "introduction"
+            section_content = []
+            scored_sentences = []
+            
+            for line_idx, line in enumerate(lines):
+                line = line.strip()
+                if not line:
+                    continue
+                
+                # Check if line is a section header
+                section_match = re.match(r'^#{1,6}\s*(.+)', line)
+                if section_match:
+                    # Process previous section
+                    if section_content:
+                        section_text = ' '.join(section_content)
+                        sentences = re.split(r'[.!?]+\s+', section_text)
+                        
+                        # Score sentences in this section
+                        section_priority = self.get_section_priority(current_section)
+                        for sent_idx, sentence in enumerate(sentences):
+                            if len(sentence.strip()) > 20:
+                                base_score = self.score_sentence_relevance(sentence, query_keywords)
+                                # Apply section priority
+                                section_score = base_score * section_priority
+                                # Apply position bonus (earlier = better)
+                                position_bonus = max(0, 1.0 - (sent_idx * 0.1))
+                                final_score = section_score * (1.0 + position_bonus)
+                                
+                                scored_sentences.append({
+                                    'sentence': sentence.strip(),
+                                    'score': final_score,
+                                    'section': current_section,
+                                    'article_title': title,
+                                    'url': url
+                                })
+                    
+                    # Start new section
+                    current_section = section_match.group(1).lower().strip()
+                    section_content = []
+                else:
+                    # Add to current section content
+                    section_content.append(line)
+            
+            # Process final section
+            if section_content:
+                section_text = ' '.join(section_content)
+                sentences = re.split(r'[.!?]+\s+', section_text)
+                section_priority = self.get_section_priority(current_section)
+                
+                for sent_idx, sentence in enumerate(sentences):
+                    if len(sentence.strip()) > 20:
+                        base_score = self.score_sentence_relevance(sentence, query_keywords)
+                        section_score = base_score * section_priority
+                        position_bonus = max(0, 1.0 - (sent_idx * 0.1))
+                        final_score = section_score * (1.0 + position_bonus)
+                        
+                        scored_sentences.append({
+                            'sentence': sentence.strip(),
+                            'score': final_score,
+                            'section': current_section,
+                            'article_title': title,
+                            'url': url
+                        })
+            
+            # Sort sentences by relevance score
+            scored_sentences.sort(key=lambda x: x['score'], reverse=True)
+            
+            # Add top sentences within token budget
+            article_content = [f"**{title}** (Source: {url})"]
+            
+            for sent_data in scored_sentences:
+                sentence = sent_data['sentence']
+                estimated_tokens = len(sentence) * token_estimate_per_char
+                
+                if current_tokens + estimated_tokens > max_tokens:
+                    console.print(f"[yellow]Token limit reached, stopping extraction[/yellow]")
+                    break
+                
+                article_content.append(sentence)
+                current_tokens += estimated_tokens
+                
+                # Limit sentences per article to avoid dominance
+                if len(article_content) > 6:  # Title + 5 sentences max per article
+                    break
+            
+            if len(article_content) > 1:  # Has title + at least one sentence
+                extracted_content.append('\n'.join(article_content))
+            
+            # Stop if we've reached token limit
+            if current_tokens >= max_tokens:
+                break
+        
+        final_content = '\n\n'.join(extracted_content)
+        console.print(f"[bold green]Intelligent extraction complete:[/bold green] {current_tokens:.0f} estimated tokens")
+        
+        return final_content if final_content.strip() else "No sufficiently relevant agricultural content found."
+
+    def get_section_priority(self, section_name: str) -> float:
+        """Get priority score for a section based on agricultural relevance."""
+        section_lower = section_name.lower()
+        
+        # Direct match
+        if section_lower in self.AGRICULTURAL_SECTION_PRIORITIES:
+            return self.AGRICULTURAL_SECTION_PRIORITIES[section_lower]
+        
+        # Partial matching for compound section names
+        max_priority = 0.5  # Default low priority
+        for priority_section, score in self.AGRICULTURAL_SECTION_PRIORITIES.items():
+            if priority_section in section_lower or section_lower in priority_section:
+                max_priority = max(max_priority, score * 0.8)  # Slightly lower for partial match
+        
+        return max_priority
+
+    async def rephrase_to_agricultural_keywords(self, query: str) -> List[str]:
+        """
+        Extract agricultural keywords optimized for Wikipedia search using an LLM.
+        """
+        console.print("[cyan]Generating agricultural search keywords with Gemini...[/cyan]")
+        
+        system_prompt = """You are an expert agricultural search query creator. Your task is to convert a user's agricultural question into 2-3 highly specific, multi-word search phrases suitable for a Wikipedia search.
+
+**CRUCIAL RULES:**
+
+1.  **PHRASE LENGTH:** Each search phrase **MUST be 3-4 words long** to capture sufficient context. This is the most important rule.
+2.  **NO SINGLE WORDS:** **Absolutely DO NOT** generate single-word keywords. Always combine terms with context from the query. For example, instead of just "BRRI", generate "Bangladesh Rice Research Institute" or "BRRI rice development".
+3.  **CONTENT FOCUS:** Phrases must center on the core concepts: specific crop names, scientific processes, research programs, or agricultural techniques mentioned in the query.
+4.  **OUTPUT FORMAT:** Return **ONLY** the phrases, separated by commas. No explanations, no labels like "Keywords:", no numbering.
+5.  **AGRICULTURAL RELEVANCE:** Ensure phrases are relevant to agricultural science, crop breeding, farming practices, or plant genetics.
+---
+
+**EXAMPLES:**
+
+**Query:** "Tell me about BRRI-28 rice crop variety development"
+**Search Phrases:** BRRI-28 rice variety, rice crop development, Bangladesh Rice Research Institute
+
+**Query:** "What are the characteristics of high-yielding wheat cultivars?"
+**Search Phrases:** high-yielding wheat cultivars, genetic traits of wheat, modern wheat breeding programs
+
+**Query:** "How does drought tolerance work in modern corn breeds?"
+**Search Phrases:** drought tolerance in corn, genetic mechanism of maize, modern corn breeding techniques
+
+---
+
+**WHAT TO AVOID (Example for the first query):**
+
+**AVOID:** `rice, development, BRRI, crop` <-- These are single words and are forbidden.
+"""
+
+        try:
+            response = await self.llm_provider.generate(
+                model_name="gemini/gemini-2.5-flash",
+                system_prompt=system_prompt,
+                user_prompt=f"Query: {query}",
+                temperature=0.3, # Lower temperature for more deterministic keywords
+                max_output_tokens=10000
+            )
+            
+            keywords_text = response.strip()
+            keywords = [kw.strip() for kw in keywords_text.split(',') if kw.strip()]
+            
+            if not keywords:
+                # If LLM returns nothing, fall back to simple extraction
+                console.print("[yellow]LLM returned no keywords. Falling back to simple extraction.[/yellow]")
+                extracted_keywords = self.extract_agricultural_keywords(query)
+                fallback_keywords = [kw for kw, _ in extracted_keywords[:3]]
+                return fallback_keywords if fallback_keywords else [query]
+
+            console.print(f"[green]LLM-generated keywords:[/green] {', '.join(keywords)}")
+            return keywords[:4] # Limit to 4 keywords
+            
+        except Exception as e:
+            console.print(f"[red]LLM keyword extraction failed: {e}. Falling back to simple extraction.[/red]")
+            # Use the local, rule-based method as a fallback in case of API failure.
+            extracted_keywords = self.extract_agricultural_keywords(query)
+            keywords = [kw for kw, _ in extracted_keywords[:3]]
+            console.print(f"[yellow]Fallback keywords:[/yellow] {', '.join(keywords)}")
+            return keywords if keywords else [query] # Ensure we always return something
+
+    async def search_wikipedia_parallel(self, keywords: List[str], max_results_per_keyword: int = 2) -> List[str]:
+        """Search Wikipedia in parallel for agricultural keywords."""
+        console.print(f"[cyan]Agricultural Wikipedia search: {len(keywords)} keywords in parallel...[/cyan]")
+        
+        search_tasks = []
+        for keyword in keywords:
+            task = self.wikipedia_searcher.search(keyword, max_results=max_results_per_keyword)
+            search_tasks.append(task)
+        
+        all_results = await asyncio.gather(*search_tasks, return_exceptions=True)
+        
+        all_urls = set()
+        successful_searches = 0
+        
+        for i, result in enumerate(all_results):
+            if isinstance(result, Exception):
+                console.print(f"[yellow]Warning: Search failed for keyword '{keywords[i]}': {result}[/yellow]")
+                continue
+                
+            if isinstance(result, list):
+                all_urls.update(result)
+                successful_searches += 1
+                console.print(f"[green]Found {len(result)} URLs for '{keywords[i]}'[/green]")
+        
+        final_urls = list(all_urls)
+        console.print(f"[bold green]Total unique URLs found: {len(final_urls)} from {successful_searches} successful searches[/bold green]")
+        
+        return final_urls
+
+    async def extract_content_parallel(self, urls: List[str], max_concurrent: int = 4) -> List[Dict[str, Any]]:
+        """Extract content from Wikipedia URLs with agricultural focus."""
+        console.print(f"[cyan]Extracting agricultural content from {len(urls)} URLs...[/cyan]")
+        
+        semaphore = asyncio.Semaphore(max_concurrent)
+        
+        async def extract_single_url(url: str) -> Optional[Dict[str, Any]]:
+            async with semaphore:
+                try:
+                    loop = asyncio.get_running_loop()
+                    markdown_content = await loop.run_in_executor(
+                        None, fetch_and_convert_to_markdown, url
+                    )
+                    
+                    if markdown_content and not markdown_content.startswith("Error:"):
+                        title = self._extract_title_from_content(markdown_content) or url.split('/')[-1].replace('_', ' ')
+                        
+                        return {
+                            "url": url,
+                            "title": title,
+                            "content": markdown_content,
+                            "word_count": len(markdown_content.split())
+                        }
+                    else:
+                        console.print(f"[yellow]Failed to extract content from: {url}[/yellow]")
+                        return None
+                        
+                except Exception as e:
+                    console.print(f"[red]Error extracting from {url}: {e}[/red]")
+                    return None
+        
+        extraction_tasks = [extract_single_url(url) for url in urls]
+        results = await asyncio.gather(*extraction_tasks)
+        
+        valid_contents = [result for result in results if result is not None]
+        
+        console.print(f"[bold green]Successfully extracted content from {len(valid_contents)}/{len(urls)} URLs[/bold green]")
+        
+        # Sort by word count (longer articles first, likely more comprehensive)
+        valid_contents.sort(key=lambda x: x["word_count"], reverse=True)
+        
+        return valid_contents[:5]  # Limit to top 5 articles
+
+    def _extract_title_from_content(self, content: str) -> Optional[str]:
+        """Extract title from markdown content."""
+        lines = content.split('\n')
+        for line in lines[:10]:
+            if line.startswith('# '):
+                return line[2:].strip()
+        return None
+
+    async def synthesize_agricultural_answer(self, original_query: str, extracted_content: str, 
+                                           conversation_memory: str = "") -> str:
+        """Synthesize final answer using extracted agricultural content and Gemini's knowledge."""
+        system_prompt = """You are an expert agricultural research assistant with deep knowledge of crops, farming, and agricultural science.
+
+Instructions:
+1. Use the provided Wikipedia information AND your agricultural expertise
+2. Focus on practical, scientific, and research-based information
+3. Highlight key agricultural facts: yields, characteristics, cultivation practices, research findings
+4. Mention specific institutions (BRRI, IRRI, etc.) and research programs when relevant
+5. Include technical details about crop varieties, breeding, genetics when applicable
+6. Make the response informative for agricultural researchers and farmers
+7. Cite Wikipedia sources when using specific facts from the provided content
+8. Fill knowledge gaps with your agricultural expertise
+
+Format your response to be comprehensive yet accessible to agricultural professionals."""
+
+        user_prompt = f"""Please provide a comprehensive agricultural analysis for this question:
+
+**Question:** {original_query}
+
+**Agricultural Research Content from Wikipedia:**
+{extracted_content}
+
+**Conversation Context:** 
+{conversation_memory}
+
+Provide a detailed, research-focused response that combines the Wikipedia information with your agricultural expertise."""
+        
+        try:
+            console.print("[cyan]Synthesizing agricultural answer with Gemini...[/cyan]")
+            
+            final_response = await self.llm_provider.generate(
+                model_name="gemini/gemini-2.5-flash",
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                temperature=0.6,
+                max_output_tokens=15000
+            )
+            
+            console.print("[bold green]Agricultural synthesis completed[/bold green]")
+            return final_response
+            
+        except Exception as e:
+            console.print(f"[red]Failed to synthesize agricultural answer: {e}[/red]")
+            return f"I found some agricultural information about your query:\n\n{extracted_content}\n\nPlease let me know if you'd like me to elaborate on any specific agricultural aspect."
+
+# Update the run_enhanced_wikipedia_tool function to use the new intelligent extractor
+async def run_enhanced_wikipedia_tool(llm_provider, query: str, conversation_memory: str = "") -> str:
+    """Main function to run the intelligent agricultural Wikipedia integration."""
+    console.rule("[bold magenta]Intelligent Agricultural Wikipedia Research[/bold magenta]")
+    
+    integrator = IntelligentWikipediaIntegrator(llm_provider)
+    
+    try:
+        # Step 1: Extract agricultural keywords
+        keywords = await integrator.rephrase_to_agricultural_keywords(query)
+        
+        if not keywords:
+            console.print("[yellow]No agricultural keywords extracted, using original query[/yellow]")
+            keywords = [query]
+        
+        # Step 2: Search Wikipedia in parallel (reduced number of results)
+        wikipedia_urls = await integrator.search_wikipedia_parallel(keywords, max_results_per_keyword=2)
+        
+        if not wikipedia_urls:
+            console.print("[yellow]No Wikipedia URLs found, falling back to Gemini agricultural knowledge[/yellow]")
+            system_prompt = "You are an expert agricultural researcher. Provide comprehensive information using your agricultural knowledge."
+            response = await llm_provider.generate(
+                model_name="gemini/gemini-2.5-flash",
+                system_prompt=system_prompt,
+                user_prompt=query,
+                temperature=0.7
+            )
+            return response
+        
+        # Step 3: Extract content in parallel (reduced concurrency)
+        wikipedia_contents = await integrator.extract_content_parallel(wikipedia_urls, max_concurrent=3)
+        
+        # Step 4: INTELLIGENT EXTRACTION - This is the key improvement
+        extracted_content = integrator.intelligently_extract_content(wikipedia_contents, query, max_tokens=1200)
+        
+        # Step 5: Synthesize final agricultural answer
+        final_answer = await integrator.synthesize_agricultural_answer(
+            original_query=query,
+            extracted_content=extracted_content,
+            conversation_memory=conversation_memory
+        )
+        
+        return final_answer
+        
+    except Exception as e:
+        console.print(f"[bold red]Intelligent agricultural Wikipedia tool failed: {e}[/bold red]")
+        try:
+            system_prompt = "You are an expert agricultural researcher. Provide comprehensive agricultural information using your knowledge."
+            response = await llm_provider.generate(
+                model_name="gemini/gemini-2.5-flash",
+                system_prompt=system_prompt,
+                user_prompt=query,
+                temperature=0.7
+            )
+            return response
+        except Exception as fallback_error:
+            console.print(f"[bold red]Even agricultural fallback failed: {fallback_error}[/bold red]")
+            return "I apologize, but I'm having technical difficulties processing your agricultural query. Please try again later."
+        
+
+
 # Initialize services
 def initialize_services():
     """Initialize all required services and return them."""
@@ -69,7 +653,7 @@ def initialize_services():
         intent_detector = IntentDetector()
         memory_manager = MemoryManager()
         
-        console.print("[bold green]✅ All services initialized successfully[/bold green]")
+        console.print("[bold green]All services initialized successfully[/bold green]")
         
         return {
             'llm_provider': llm_provider,
@@ -89,6 +673,10 @@ TOOL_MAP_SIMPLE_CONTEXT = {
     "innovate": run_innovate_tool,
     "debate": run_innovate_tool,
     "summarize": run_summarize_tool,
+    "understand": run_understand_tool,
+    "extract": run_extract_tool,
+    "code": run_code_tool,
+    "prove": run_prove_tool,
 }
 
 # --- Helper Functions ---
@@ -137,7 +725,7 @@ async def generate_standalone_search_query(query: str, long_term_mem: str, short
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.2,
-            max_output_tokens=150
+            max_output_tokens=1500
         )
         final_query = standalone_query.strip().replace('"', '')
         console.print(f"Query: '[yellow]{query}[/yellow]' -> '[cyan]{final_query}[/cyan]'")
@@ -231,7 +819,7 @@ async def process_pdf_ingestion(pdf_bytes: bytes, filename: str, services: dict)
     console.print(f"Document hash: [cyan]{pdf_hash[:16]}...[/cyan]")
     
     if vector_store_manager.check_if_hash_exists(pdf_hash):
-        console.print(f"[yellow]⚠️ Document already exists in knowledge base[/yellow]")
+        console.print(f"[yellow]Document already exists in knowledge base[/yellow]")
         return {
             "status": "duplicate",
             "message": "This document is already in the knowledge base.",
@@ -290,7 +878,7 @@ async def process_pdf_ingestion(pdf_bytes: bytes, filename: str, services: dict)
     
     await asyncio.gather(*ingestion_tasks)
     
-    console.print(f"[bold green]✅ SUCCESS:[/bold green] Ingested '{filename}' ({len(chunks)} chunks)")
+    console.print(f"[bold green]SUCCESS:[/bold green] Ingested '{filename}' ({len(chunks)} chunks)")
     
     return {
         "status": "success",
@@ -302,8 +890,11 @@ async def process_pdf_ingestion(pdf_bytes: bytes, filename: str, services: dict)
     }
 
 async def process_chat_request(chat_data: dict, services: dict) -> dict:
-    """Process chat request with intent detection and appropriate routing."""
-    console.rule(f"[bold magenta]Processing Chat Request[/bold magenta]")
+    """
+    Enhanced chat request processing with Wikipedia integration for normal conversations.
+    FIXED: Ensures web search flag controls behavior, not intent detection.
+    """
+    console.rule(f"[bold magenta]Enhanced Chat Processing[/bold magenta]")
     
     llm_provider = services['llm_provider']
     kb_retriever = services['kb_retriever']
@@ -317,13 +908,14 @@ async def process_chat_request(chat_data: dict, services: dict) -> dict:
     deep_research = chat_data.get('deep_research', False)
     
     console.print(f"Query: [cyan]{query}[/cyan]")
-    console.print(f"PDF Hash: [cyan]{pdf_hash}[/cyan]")
+    console.print(f"PDF Selected: [cyan]{bool(pdf_hash)}[/cyan]")
+    console.print(f"Web Search Flag: [cyan]{web_search}[/cyan]")
+    console.print(f"Deep Research Flag: [cyan]{deep_research}[/cyan]")
     
-    # Handle deep research
+    # Handle deep research (highest priority)
     if deep_research:
         console.print("[bold yellow]Deep research requested[/bold yellow]")
         task_id = f"dr_{conversation_id}_{int(time.time())}"
-        # Note: Background task needs to be handled by the API layer
         return {
             "type": "deep_research",
             "task_id": task_id,
@@ -331,61 +923,82 @@ async def process_chat_request(chat_data: dict, services: dict) -> dict:
             "intent": "deep_research"
         }
     
-    # Detect intent
-    intent_result = await intent_detector.detect_intent(query)
-    intent = intent_result.get("intent", "unknown")
-    console.print(f"Detected Intent: [bold yellow]{intent}[/bold yellow]")
+    # Enhanced intent detection with PDF context awareness
+    has_pdf_context = bool(pdf_hash)
+    intent_result = await intent_detector.detect_intent(query, has_pdf_context=has_pdf_context)
+    intent = intent_result.get("intent", "normal")
+    console.print(f"Detected Intent: [bold yellow]{intent}[/bold yellow] (PDF Context: {has_pdf_context})")
     
     # Get conversation memory
     structured_memory = await memory_manager.get_structured_memory(conversation_id, query)
-    long_term_mem = structured_memory.get("long_term")
-    short_term_mem = structured_memory.get("short_term")
+    long_term_mem = structured_memory.get("long_term", "")
+    short_term_mem = structured_memory.get("short_term", "")
     
-    # Handle normal conversation
+    # Build conversation context
+    conversation_context = ""
+    if long_term_mem or short_term_mem:
+        context_parts = []
+        if long_term_mem:
+            context_parts.append(f"Long-term context: {long_term_mem}")
+        if short_term_mem:
+            context_parts.append(f"Recent conversation: {short_term_mem}")
+        conversation_context = "\n".join(context_parts)
+    
+    # FIXED: Handle NORMAL conversations based on flags, not intent
     if intent == 'normal':
-        console.print("Strategy: [cyan]Normal Conversation[/cyan]")
-        
-        system_prompt = "You are a helpful AI assistant. Please respond to the user's query in a friendly and informative manner."
-        user_prompt = query
-        
-        response = await llm_provider.generate(
-            model_name="gemini/gemini-2.5-flash",
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.7
-        )
-        
-        # Save to memory
-        await memory_manager.add_message(conversation_id, "user", query)
-        await memory_manager.add_message(conversation_id, "ai", response)
-        
-        return {"response": response, "intent": intent}
+        if web_search:
+            # Web search takes precedence when flag is enabled
+            console.print("Strategy: [cyan]Live Web Search (Flag Enabled)[/cyan]")
+            standalone_query = await generate_standalone_search_query(query, long_term_mem, short_term_mem, llm_provider)
+            search_result = await run_google_search_tool(query=standalone_query)
+            
+            summary = search_result.get('summary', 'No summary could be generated.')
+            sources = search_result.get('sources', [])
+            full_response = summary + ("\n\n**Sources:**\n" + "\n".join([f"- {s}" for s in sources]) if sources else "")
+            
+            await memory_manager.add_message(conversation_id, "user", query)
+            await memory_manager.add_message(conversation_id, "ai", full_response)
+            
+            return {"response": full_response, "intent": "normal"}
+        else:
+            # Default: Enhanced Wikipedia + Gemini Knowledge (NO web search message)
+            console.print("Strategy: [cyan]Enhanced Wikipedia + Gemini Knowledge[/cyan]")
+            
+            try:
+                response = await run_enhanced_wikipedia_tool(
+                    llm_provider=llm_provider,
+                    query=query,
+                    conversation_memory=conversation_context
+                )
+                
+                await memory_manager.add_message(conversation_id, "user", query)
+                await memory_manager.add_message(conversation_id, "ai", response)
+                
+                return {"response": response, "intent": "normal"}
+                
+            except Exception as e:
+                console.print(f"[red]Enhanced Wikipedia integration failed: {e}[/red]")
+                
+                # Fallback to basic Gemini response
+                system_prompt = "You are a helpful AI assistant. Please respond to the user's query in a friendly and informative manner."
+                user_prompt = f"{conversation_context}\n\nUser Query: {query}" if conversation_context else query
+                
+                response = await llm_provider.generate(
+                    model_name="gemini/gemini-2.5-flash",
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    temperature=0.7
+                )
+                
+                await memory_manager.add_message(conversation_id, "user", query)
+                await memory_manager.add_message(conversation_id, "ai", response)
+                
+                return {"response": response, "intent": "normal"}
     
-    # Handle web search
-    if intent == 'google_search':
-        if not web_search:
-            return {
-                "response": "Web search is disabled. Please enable it to search the web.",
-                "intent": intent
-            }
-        
-        console.print("Strategy: [cyan]Web Search[/cyan]")
-        standalone_query = await generate_standalone_search_query(query, long_term_mem, short_term_mem, llm_provider)
-        search_result = await run_google_search_tool(query=standalone_query)
-        
-        summary = search_result.get('summary', 'No summary could be generated.')
-        sources = search_result.get('sources', [])
-        full_response = summary + ("\n\n**Sources:**\n" + "\n".join([f"- {s}" for s in sources]) if sources else "")
-        
-        await memory_manager.add_message(conversation_id, "user", query)
-        await memory_manager.add_message(conversation_id, "ai", full_response)
-        
-        return {"response": full_response, "intent": intent}
-    
-    # For document-based intents
+    # For document-based intents, require PDF context
     if not pdf_hash:
         return {
-            "response": f"The intent '{intent}' requires a PDF to be selected.",
+            "response": f"The intent '{intent}' requires a PDF document to be uploaded and selected. Please upload a PDF first, then ask your question.",
             "intent": intent
         }
     
@@ -435,8 +1048,8 @@ async def process_chat_request(chat_data: dict, services: dict) -> dict:
                 query=augmented_query
             )
         else:
-            # Default response
-            system_prompt = "You are a helpful research assistant."
+            # Default response for other document-based intents
+            system_prompt = "You are a helpful research assistant analyzing documents."
             user_prompt = f"**Context:**\n{final_context}\n\n**Query:**\n{augmented_query}"
             
             final_response = await llm_provider.generate(
@@ -507,7 +1120,7 @@ async def process_chat_request(chat_data: dict, services: dict) -> dict:
     else:
         raise ValueError("Invalid format for pdf_hash.")
 
-# --- File Management Functions ---
+# --- File Management Functions (unchanged) ---
 
 def list_deep_research_files() -> List[dict]:
     """List all deep research tasks and their associated files."""
@@ -515,7 +1128,6 @@ def list_deep_research_files() -> List[dict]:
     
     research_files = []
     
-    # Check both possible directories for deep research files
     directories_to_check = [
         ("deep_research_output", "task_specific"),
         ("deepresearch_review_paper", "review_papers"),
@@ -525,14 +1137,12 @@ def list_deep_research_files() -> List[dict]:
     for directory, category in directories_to_check:
         if os.path.exists(directory):
             if category == "task_specific":
-                # List all task directories
                 for task_dir in os.listdir(directory):
                     task_path = os.path.join(directory, task_dir)
                     if os.path.isdir(task_path):
                         files = []
                         total_size = 0
                         
-                        # Scan files in the task directory recursively
                         for file_path in glob.glob(os.path.join(task_path, "**/*"), recursive=True):
                             if os.path.isfile(file_path):
                                 stat = os.stat(file_path)
@@ -547,7 +1157,6 @@ def list_deep_research_files() -> List[dict]:
                                     "file_type": os.path.splitext(file_path)[1] or "unknown"
                                 })
                         
-                        # Get task status from memory if available
                         task_status = deep_research_tasks.get(task_dir, {}).get("status", "unknown")
                         
                         research_files.append({
@@ -558,7 +1167,6 @@ def list_deep_research_files() -> List[dict]:
                             "total_size_mb": round(total_size, 2)
                         })
             else:
-                # Handle review papers or archived directory
                 files = []
                 total_size = 0
                 
@@ -596,12 +1204,10 @@ def delete_deep_research_task(task_id: str) -> dict:
     total_files_deleted = 0
     total_size_deleted = 0
     
-    # Remove from memory
     if task_id in deep_research_tasks:
         del deep_research_tasks[task_id]
         deleted_items.append(f"Memory entry: {task_id}")
     
-    # Delete from various possible locations
     locations_to_check = [
         os.path.join("deep_research_output", task_id),
         os.path.join("database", "deep_research", task_id),
@@ -610,7 +1216,6 @@ def delete_deep_research_task(task_id: str) -> dict:
     
     for location in locations_to_check:
         if location and os.path.exists(location):
-            # Count files before deletion
             file_count = 0
             total_size = 0
             for file_path in glob.glob(os.path.join(location, "**/*"), recursive=True):
@@ -618,12 +1223,11 @@ def delete_deep_research_task(task_id: str) -> dict:
                     file_count += 1
                     total_size += os.path.getsize(file_path)
             
-            # Delete the directory
             shutil.rmtree(location)
             deleted_items.append(f"Directory: {location} ({file_count} files)")
             total_files_deleted += file_count
             total_size_deleted += total_size
-            console.print(f"[green]✅ Deleted directory: {location} with {file_count} files[/green]")
+            console.print(f"[green]Deleted directory: {location} with {file_count} files[/green]")
     
     if not deleted_items:
         raise FileNotFoundError("Deep research task not found.")
@@ -646,20 +1250,18 @@ def delete_document_from_kb(pdf_hash: str, services: dict) -> dict:
     if not kb_retriever.is_connected():
         raise ConnectionError("Knowledge Base not connected.")
     
-    # Check if document exists
     documents = kb_retriever.list_documents()
     doc_to_delete = next((doc for doc in documents if doc['pdf_hash'] == pdf_hash), None)
     
     if not doc_to_delete:
         raise FileNotFoundError("Document not found in knowledge base.")
     
-    # Delete from vector store
     deleted_count = vector_store_manager.delete_by_hash(pdf_hash)
     
     if deleted_count == 0:
         raise FileNotFoundError("No chunks found for this document.")
     
-    console.print(f"[green]✅ Deleted {deleted_count} chunks for document {doc_to_delete['paper_title']}[/green]")
+    console.print(f"[green]Deleted {deleted_count} chunks for document {doc_to_delete['paper_title']}[/green]")
     
     return {
         "deleted_items": [f"PDF Hash: {pdf_hash}", f"Paper Title: {doc_to_delete['paper_title']}"],
@@ -675,12 +1277,11 @@ def list_all_database_files() -> dict:
     
     file_categories = {}
     
-    # Define directories to scan based on user's structure
     directories_to_scan = {
         "vector_database": "chroma_db",
         "memory_database": "chroma_db_memory", 
-        "sqlite_database": ".",  # For memory.db
-        "processed_files_log": ".",  # For processed_files.log
+        "sqlite_database": ".",
+        "processed_files_log": ".",
         "output_files": "output",
         "deep_research": "deep_research_output",
         "review_papers": "deepresearch_review_paper",
@@ -696,7 +1297,6 @@ def list_all_database_files() -> dict:
             continue
             
         if category == "sqlite_database":
-            # Special handling for SQLite database files
             for db_file in ["memory.db", "memory.db-journal", "memory.db-wal"]:
                 file_path = os.path.join(directory, db_file)
                 if os.path.exists(file_path):
@@ -710,7 +1310,6 @@ def list_all_database_files() -> dict:
                     })
         
         elif category == "processed_files_log":
-            # Special handling for processed_files.log
             log_file = os.path.join(directory, "processed_files.log")
             if os.path.exists(log_file):
                 stat = os.stat(log_file)
@@ -722,7 +1321,6 @@ def list_all_database_files() -> dict:
                     "file_type": ".log"
                 })
         else:
-            # Scan directory recursively
             for file_path in glob.glob(os.path.join(directory, "**/*"), recursive=True):
                 if os.path.isfile(file_path):
                     stat = os.stat(file_path)
@@ -736,7 +1334,6 @@ def list_all_database_files() -> dict:
         
         file_categories[category] = files
     
-    # Calculate total statistics
     total_files = sum(len(files) for files in file_categories.values())
     total_size_mb = sum(
         sum(f["size_mb"] for f in files) 
@@ -758,14 +1355,12 @@ def cleanup_database_files() -> List[str]:
     
     deleted_items = []
     
-    # Clean crawler cache
     crawler_profile_dir = str(Path.home() / ".retriever_crawler_profile")
     if os.path.exists(crawler_profile_dir):
         file_count = sum(1 for _, _, files in os.walk(crawler_profile_dir) for _ in files)
         shutil.rmtree(crawler_profile_dir)
         deleted_items.append(f"Crawler cache: {file_count} files")
     
-    # Clean output directory (but keep structure)
     output_dir = "output"
     if os.path.exists(output_dir):
         subdirs = ["web_markdown", "pdf_downloads", "pdf_markdowns", "images"]
@@ -779,19 +1374,17 @@ def cleanup_database_files() -> List[str]:
                         os.remove(os.path.join(subdir_path, file))
                     deleted_items.append(f"Output {subdir}: {len(files)} files")
     
-    # Clear processed files log
     processed_log = "processed_files.log"
     if os.path.exists(processed_log):
         os.remove(processed_log)
         deleted_items.append("Processed files log")
     
-    # Clear memory cache
     tasks_cleared = len(deep_research_tasks)
     deep_research_tasks.clear()
     if tasks_cleared > 0:
         deleted_items.append(f"Deep research memory cache: {tasks_cleared} tasks")
     
-    console.print(f"[green]✅ Cleanup completed. Removed {len(deleted_items)} item types[/green]")
+    console.print(f"[green]Cleanup completed. Removed {len(deleted_items)} item types[/green]")
     return deleted_items
 
 def get_comprehensive_database_stats(services: dict) -> dict:
@@ -801,13 +1394,9 @@ def get_comprehensive_database_stats(services: dict) -> dict:
     memory_manager = services['memory_manager']
     vector_store_manager = services['vector_store_manager']
     
-    # Get conversation stats
     conversation_stats = memory_manager.get_conversation_stats()
-    
-    # Get vector store stats
     vector_stats = vector_store_manager.get_collection_stats()
     
-    # Get deep research stats
     deep_research_stats = {
         "active_tasks": len([task for task in deep_research_tasks.values() 
                            if task.get("status") == "running"]),
@@ -818,7 +1407,6 @@ def get_comprehensive_database_stats(services: dict) -> dict:
         "total_tasks": len(deep_research_tasks)
     }
     
-    # Calculate disk usage for key directories
     directories = {
         "chroma_db": "chroma_db",
         "chroma_db_memory": "chroma_db_memory",
@@ -840,7 +1428,7 @@ def get_comprehensive_database_stats(services: dict) -> dict:
                     try:
                         size += os.path.getsize(filepath)
                     except (OSError, IOError):
-                        continue  # Skip files that can't be read
+                        continue
             size_mb = size / (1024 * 1024)
             disk_usage[name] = round(size_mb, 2)
             total_disk_usage += size_mb
@@ -866,42 +1454,35 @@ def reset_all_system_data(services: dict) -> List[str]:
     
     deleted_items = []
     
-    # 1. Clear all conversations and memory
     conversations = memory_manager.list_conversations()
     for conv in conversations:
         memory_manager.delete_conversation(conv['conversation_id'])
     if conversations:
         deleted_items.append(f"Conversations: {len(conversations)}")
     
-    # 2. Clear vector database
     vector_count = vector_store_manager.clear_all_documents()
     if vector_count > 0:
         deleted_items.append(f"Vector store documents: {vector_count}")
     
-    # 3. Delete ChromaDB directories
     chroma_dirs = ["chroma_db", "chroma_db_memory"]
     for chroma_dir in chroma_dirs:
         if os.path.exists(chroma_dir):
             shutil.rmtree(chroma_dir)
             deleted_items.append(f"ChromaDB directory: {chroma_dir}")
     
-    # 4. Delete SQLite database
     if os.path.exists("memory.db"):
         os.remove("memory.db")
         deleted_items.append("SQLite memory database")
     
-    # 5. Delete output directory
     if os.path.exists("output"):
         file_count = sum(1 for _, _, files in os.walk("output") for _ in files)
         shutil.rmtree("output")
-        # Recreate structure
         os.makedirs("output/web_markdown", exist_ok=True)
         os.makedirs("output/pdf_downloads", exist_ok=True) 
         os.makedirs("output/pdf_markdowns", exist_ok=True)
         os.makedirs("output/images", exist_ok=True)
         deleted_items.append(f"Output directory: {file_count} files")
     
-    # 6. Delete deep research files
     research_dirs = ["deep_research_output", "deepresearch_review_paper"]
     for research_dir in research_dirs:
         if os.path.exists(research_dir):
@@ -909,27 +1490,23 @@ def reset_all_system_data(services: dict) -> List[str]:
             shutil.rmtree(research_dir)
             deleted_items.append(f"Deep research {research_dir}: {file_count} files")
     
-    # 7. Delete database folder if exists
     if os.path.exists("database"):
         file_count = sum(1 for _, _, files in os.walk("database") for _ in files)
         shutil.rmtree("database")
         deleted_items.append(f"Database folder: {file_count} files")
     
-    # 8. Clear memory caches
     deep_research_tasks.clear()
     
-    # 9. Remove processed files log
     if os.path.exists("processed_files.log"):
         os.remove("processed_files.log")
         deleted_items.append("Processed files log")
     
-    # 10. Clean crawler cache
     crawler_profile_dir = str(Path.home() / ".retriever_crawler_profile")
     if os.path.exists(crawler_profile_dir):
         shutil.rmtree(crawler_profile_dir)
         deleted_items.append("Crawler cache")
     
-    console.print("[bold red]⚠️  ALL DATA HAS BEEN RESET![/bold red]")
+    console.print("[bold red]ALL DATA HAS BEEN RESET![/bold red]")
     return deleted_items
 
 def check_system_health(services: dict) -> dict:
@@ -944,7 +1521,6 @@ def check_system_health(services: dict) -> dict:
     vector_store_manager = services['vector_store_manager']
     kb_retriever = services['kb_retriever']
     
-    # Check memory manager
     try:
         memory_manager.list_conversations()
         health_status["services"]["memory_manager"] = "healthy"
@@ -952,7 +1528,6 @@ def check_system_health(services: dict) -> dict:
         health_status["services"]["memory_manager"] = f"unhealthy: {str(e)}"
         health_status["overall_status"] = "degraded"
     
-    # Check vector store
     try:
         vector_store_manager.get_collection_stats()
         health_status["services"]["vector_store"] = "healthy"
@@ -960,7 +1535,6 @@ def check_system_health(services: dict) -> dict:
         health_status["services"]["vector_store"] = f"unhealthy: {str(e)}"
         health_status["overall_status"] = "degraded"
     
-    # Check knowledge base retriever
     try:
         kb_retriever.list_documents()
         health_status["services"]["knowledge_base"] = "healthy" if kb_retriever.is_connected() else "disconnected"
@@ -968,7 +1542,6 @@ def check_system_health(services: dict) -> dict:
         health_status["services"]["knowledge_base"] = f"unhealthy: {str(e)}"
         health_status["overall_status"] = "degraded"
     
-    # Check disk space
     try:
         import psutil
         disk_usage = psutil.disk_usage('.')

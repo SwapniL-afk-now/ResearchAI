@@ -1,0 +1,33 @@
+# .dockerignore
+
+# Git and virtual environment
+.git
+.gitignore
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Databases, logs, and outputs (these will be mounted as volumes)
+chroma_db/
+chroma_db_memory/
+output/
+research_output/
+deep_research_output/
+deepresearch_review_paper/
+database/
+memory.db*
+*.log
+*.json
+
+# # Secrets
+# .env
+# .env.*
+
+
+
+Dockerfile
+docker-compose.yml
+.dockerignore

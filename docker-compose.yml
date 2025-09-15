@@ -1,0 +1,48 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  research-assistant:
+    # Build the image from the Dockerfile in the current directory
+    build: .
+    
+    # Name the container for easy reference
+    container_name: research_assistant_app
+    
+    # Forward port 8000 from the container to port 8000 on your machine
+    ports:
+      - "3333:3333"
+      
+    # Load environment variables from the .env file
+    # CRITICAL: This keeps your secrets out of the image
+    env_file:
+      - .env
+      
+    # Mount volumes to persist data
+    # This links folders on your computer to folders inside the container.
+    # If you stop/restart the container, your data will still be there.
+    volumes:
+      # Database and Memory
+      - ./chroma_db:/app/chroma_db
+      - ./chroma_db_memory:/app/chroma_db_memory
+      - ./memory.db:/app/memory.db
+      - ./processed_files.log:/app/processed_files.log
+      
+      # Generated Outputs
+      - ./output:/app/output
+      - ./research_output:/app/research_output
+      - ./deep_research_output:/app/deep_research_output
+      - ./deepresearch_review_paper:/app/deepresearch_review_paper
+      - ./database:/app/database
+      
+      # Logs
+      - ./router_app.log:/app/router_app.log
+      
+      # Crawler Profiles (map to /root inside the container, as Path.home() resolves to /root)
+      - ./crawler_profiles/retriever_crawler_profile:/root/.retriever_crawler_profile
+      - ./crawler_profiles/google_scholar_crawler_profile:/root/.google_scholar_crawler_profile
+      - ./crawler_profiles/wiley_crawler_profile:/root/.wiley_crawler_profile
+      - ./crawler_profiles/mdpi_crawler_profile:/root/.mdpi_crawler_profile
+      
+    # Keep the container running
+    restart: unless-stopped
